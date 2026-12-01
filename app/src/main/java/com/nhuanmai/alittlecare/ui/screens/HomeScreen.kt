@@ -74,6 +74,7 @@ private val DATE_FORMATTER: DateTimeFormatter =
 @Composable
 fun HomeRoute(
     onSignedOut: () -> Unit,
+    onRelativesClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -105,6 +106,7 @@ fun HomeRoute(
         onCheckInClick = viewModel::checkIn,
         onRetryClick = viewModel::loadSummary,
         onSignOutClick = { viewModel.signOut(context) },
+        onRelativesClick = onRelativesClick,
     )
 }
 
@@ -116,6 +118,7 @@ fun HomeScreen(
     onCheckInClick: () -> Unit,
     onRetryClick: () -> Unit,
     onSignOutClick: () -> Unit,
+    onRelativesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Tài khoản không có tên thì gọi là "bạn"
@@ -220,11 +223,12 @@ fun HomeScreen(
                     label = stringResource(R.string.home_streak_label),
                     modifier = Modifier.weight(1f),
                 )
-                // Tạm thời luôn là 0: tính năng người thân làm ở tuần 7–8
+                // Tạm thời luôn là 0; chạm vào để mở màn Mời người thân
                 StatCard(
                     value = "0",
                     label = stringResource(R.string.home_relatives_label),
                     modifier = Modifier.weight(1f),
+                    onClick = onRelativesClick,
                 )
             }
         }
@@ -286,17 +290,20 @@ private fun CheckInButton(
     }
 }
 
-// Thẻ thống kê: số lớn ở trên, nhãn nhỏ ở dưới
+// Thẻ thống kê: số lớn ở trên, nhãn nhỏ ở dưới.
+// onClick = null nghĩa là thẻ chỉ để xem, không bấm được.
 @Composable
 private fun StatCard(
     value: String,
     label: String,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(MaterialTheme.colorScheme.surface)
             .border(width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = shape)
             .padding(14.dp),
@@ -351,6 +358,7 @@ private fun HomeScreenPreview() {
             onCheckInClick = {},
             onRetryClick = {},
             onSignOutClick = {},
+            onRelativesClick = {},
         )
     }
 }
@@ -365,6 +373,7 @@ private fun HomeScreenLoadingPreview() {
             onCheckInClick = {},
             onRetryClick = {},
             onSignOutClick = {},
+            onRelativesClick = {},
         )
     }
 }

@@ -28,6 +28,20 @@
     <string name="home_retry">Thử lại</string>
     <string name="home_sign_out">Đăng xuất</string>
 
+    <!-- Dùng chung -->
+    <string name="common_back">Quay lại</string>
+
+    <!-- Màn 07 · Mời người thân -->
+    <string name="invite_title">Mời người thân theo dõi</string>
+    <string name="invite_description">Gửi mã này cho ba mẹ hoặc bạn thân. Họ cài A\u00A0Little\u00A0Care và nhập mã là có thể theo dõi bạn.</string>
+    <string name="invite_code_label">Mã mời của bạn</string>
+    <string name="invite_expires_at">Có hiệu lực đến %1$s</string>
+    <string name="invite_share_button">Gửi mã qua Zalo / Tin nhắn</string>
+    <string name="invite_copy_button">Sao chép mã</string>
+    <string name="invite_copied">Đã sao chép mã</string>
+    <string name="invite_error_load">Chưa lấy được mã mời. Kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="invite_share_message">Mình dùng A Little Care để báo \"vẫn ổn\" mỗi ngày. Bạn cài app rồi nhập mã %1$s để theo dõi mình nhé.</string>
+
     <!-- Thông báo nhắc hằng ngày -->
     <string name="reminder_channel_name">Nhắc xác nhận hằng ngày</string>
     <string name="reminder_channel_description">Nhắc bạn bấm \"Tôi vẫn ổn\" mỗi ngày</string>

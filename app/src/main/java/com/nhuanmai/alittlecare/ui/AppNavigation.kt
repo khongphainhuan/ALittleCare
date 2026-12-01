@@ -7,12 +7,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.nhuanmai.alittlecare.data.AuthRepository
 import com.nhuanmai.alittlecare.ui.screens.HomeRoute
+import com.nhuanmai.alittlecare.ui.screens.InviteRoute
 import com.nhuanmai.alittlecare.ui.screens.LoginRoute
 
 // Tên các màn hình trong app
 object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
+    const val INVITE = "invite"
 }
 
 @Composable
@@ -41,6 +43,12 @@ fun AppNavigation() {
                         popUpTo(Routes.HOME) { inclusive = true } // bỏ Trang chủ khỏi chồng
                     }
                 },
+                onRelativesClick = { navController.navigate(Routes.INVITE) },
+            )
+        }
+        composable(Routes.INVITE) {
+            InviteRoute(
+                onBackClick = { navController.popBackStack() }, // quay về Trang chủ
             )
         }
     }
