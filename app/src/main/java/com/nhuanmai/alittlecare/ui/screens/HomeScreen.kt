@@ -43,14 +43,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nhuanmai.alittlecare.R
+import com.nhuanmai.alittlecare.alert.MissedCheckInWorker
 import com.nhuanmai.alittlecare.announcement.AnnouncementNotifier
 import com.nhuanmai.alittlecare.model.CheckInSummary
 import com.nhuanmai.alittlecare.reminder.ReminderNotifier
 import com.nhuanmai.alittlecare.reminder.ReminderScheduler
 import com.nhuanmai.alittlecare.reminder.ReminderType
-import com.nhuanmai.alittlecare.ui.components.SecondaryButton
 import com.nhuanmai.alittlecare.ui.components.SkeletonBox
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
+import com.nhuanmai.alittlecare.widget.CheckInWidget
+import androidx.glance.appwidget.updateAll
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -73,7 +75,6 @@ private val DATE_FORMATTER: DateTimeFormatter =
 // Nối giao diện (HomeScreen) với logic (HomeViewModel)
 @Composable
 fun HomeRoute(
-    onSignedOut: () -> Unit,
     onRelativesClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
@@ -89,15 +90,16 @@ fun HomeRoute(
     // Vào Trang chủ (đã đăng nhập): lên lịch nhắc, sẵn sàng nhận tin chung, xin quyền nếu chưa có
     LaunchedEffect(Unit) {
         ReminderScheduler.scheduleAll(context)
+        MissedCheckInWorker.schedule(context)
         AnnouncementNotifier.setUp(context)
         if (!ReminderNotifier.hasNotificationPermission(context)) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
-    // Đăng xuất xong thì báo cho bên ngoài để quay về màn Đăng nhập
-    LaunchedEffect(state.isSignedOut) {
-        if (state.isSignedOut) onSignedOut()
+    // Trạng thái hôm nay thay đổi (mở app, vừa bấm "Tôi vẫn ổn") thì vẽ lại widget cho khớp
+    LaunchedEffect(state.summary) {
+        CheckInWidget().updateAll(context)
     }
 
     HomeScreen(
@@ -105,7 +107,6 @@ fun HomeRoute(
         state = state,
         onCheckInClick = viewModel::checkIn,
         onRetryClick = viewModel::loadSummary,
-        onSignOutClick = { viewModel.signOut(context) },
         onRelativesClick = onRelativesClick,
     )
 }
@@ -117,7 +118,6 @@ fun HomeScreen(
     state: HomeUiState,
     onCheckInClick: () -> Unit,
     onRetryClick: () -> Unit,
-    onSignOutClick: () -> Unit,
     onRelativesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -223,21 +223,15 @@ fun HomeScreen(
                     label = stringResource(R.string.home_streak_label),
                     modifier = Modifier.weight(1f),
                 )
-                // Tạm thời luôn là 0; chạm vào để mở màn Mời người thân
+                // Chạm vào để mở tab Người thân
                 StatCard(
-                    value = "0",
+                    value = state.followerCount.toString(),
                     label = stringResource(R.string.home_relatives_label),
                     modifier = Modifier.weight(1f),
                     onClick = onRelativesClick,
                 )
             }
         }
-
-        // TẠM THỜI: chuyển sang màn Cài đặt khi có màn đó
-        SecondaryButton(
-            text = stringResource(R.string.home_sign_out),
-            onClick = onSignOutClick,
-        )
     }
 }
 
@@ -357,7 +351,6 @@ private fun HomeScreenPreview() {
             ),
             onCheckInClick = {},
             onRetryClick = {},
-            onSignOutClick = {},
             onRelativesClick = {},
         )
     }
@@ -372,7 +365,6 @@ private fun HomeScreenLoadingPreview() {
             state = HomeUiState(), // isLoading = true → hiện skeleton
             onCheckInClick = {},
             onRetryClick = {},
-            onSignOutClick = {},
             onRelativesClick = {},
         )
     }

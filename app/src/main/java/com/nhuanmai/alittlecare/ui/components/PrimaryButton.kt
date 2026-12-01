@@ -14,25 +14,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+// Độ mờ của nút khi chưa bấm được
+private const val DISABLED_ALPHA = 0.4f
+
 // Nút chính theo thiết kế: nền xanh, cao 52dp, bo góc 14dp.
 // Khi isLoading = true: hiện vòng xoay và không cho bấm lại.
+// Khi enabled = false: nút mờ đi, chưa bấm được (ví dụ chưa nhập đủ thông tin).
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Button(
         onClick = onClick,
-        enabled = !isLoading,
+        enabled = enabled && !isLoading,
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            // Giữ màu xanh khi đang tải, thay vì chuyển xám như nút bị khoá
-            disabledContainerColor = MaterialTheme.colorScheme.primary,
+            // Đang tải: giữ màu xanh. Chưa bấm được: xanh mờ.
+            disabledContainerColor = if (isLoading) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.primary.copy(alpha = DISABLED_ALPHA)
+            },
             disabledContentColor = MaterialTheme.colorScheme.onPrimary,
         ),
     ) {

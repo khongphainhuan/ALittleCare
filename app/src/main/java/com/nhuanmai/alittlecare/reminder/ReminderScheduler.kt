@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.time.Duration
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 // Lặp lại mỗi 1 ngày
@@ -20,7 +21,7 @@ object ReminderScheduler {
         val workManager = WorkManager.getInstance(context)
         ReminderType.entries.forEach { type ->
             val request = PeriodicWorkRequestBuilder<ReminderWorker>(REPEAT_INTERVAL_DAYS, TimeUnit.DAYS)
-                .setInitialDelay(millisUntilNext(type), TimeUnit.MILLISECONDS)
+                .setInitialDelay(millisUntilNext(type.time), TimeUnit.MILLISECONDS)
                 .setInputData(workDataOf(ReminderWorker.KEY_REMINDER_TYPE to type.name))
                 .build()
             // UPDATE: nếu đã có lịch thì cập nhật theo giờ mới, không tạo thêm lịch thứ hai
@@ -34,11 +35,11 @@ object ReminderScheduler {
         ReminderType.entries.forEach { type -> workManager.cancelUniqueWork(type.workName) }
     }
 
-    // Số mili giây từ bây giờ đến lần nhắc gần nhất của loại này.
-    // Giờ nhắc hôm nay đã qua thì tính sang ngày mai.
-    private fun millisUntilNext(type: ReminderType): Long {
+    // Số mili giây từ bây giờ đến lần gần nhất của giờ này (dùng chung cho cảnh báo người thân).
+    // Giờ này hôm nay đã qua thì tính sang ngày mai.
+    fun millisUntilNext(time: LocalTime): Long {
         val now = LocalDateTime.now()
-        var next = now.toLocalDate().atTime(type.time)
+        var next = now.toLocalDate().atTime(time)
         if (!next.isAfter(now)) next = next.plusDays(1)
         return Duration.between(now, next).toMillis()
     }

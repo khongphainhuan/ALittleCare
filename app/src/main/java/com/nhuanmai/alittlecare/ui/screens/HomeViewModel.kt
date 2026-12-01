@@ -1,6 +1,5 @@
 package com.nhuanmai.alittlecare.ui.screens
 
-import android.content.Context
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -12,10 +11,10 @@ import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.data.AnalyticsLogger
 import com.nhuanmai.alittlecare.data.AuthRepository
 import com.nhuanmai.alittlecare.data.CheckInRepository
+import com.nhuanmai.alittlecare.data.RelativeRepository
 import com.nhuanmai.alittlecare.model.CheckInSummary
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import com.nhuanmai.alittlecare.reminder.ReminderScheduler
 
 private const val TAG = "HomeViewModel"
 
@@ -26,19 +25,22 @@ private const val SYNC_TIMEOUT_MS = 10_000L
 data class HomeUiState(
     val isLoading: Boolean = true,            // đang tải dữ liệu lần đầu → hiện skeleton
     val summary: CheckInSummary? = null,      // null khi chưa tải xong hoặc tải lỗi
+    val followerCount: Int = 0,               // số người thân đang theo dõi mình
     val isCheckingIn: Boolean = false,        // đang gửi "Tôi vẫn ổn"
     @StringRes val errorMessageRes: Int? = null,
     @StringRes val infoMessageRes: Int? = null,
-    val isSignedOut: Boolean = false,
 )
 
 class HomeViewModel : ViewModel() {
 
     private val authRepository = AuthRepository()
     private val checkInRepository = CheckInRepository()
+    private val relativeRepository = RelativeRepository()
 
     // Tên hiển thị lấy từ tài khoản Google; có thể rỗng nếu tài khoản không đặt tên
-    val displayName: String = authRepository.currentUser?.displayName ?: ""
+    // Đọc lại mỗi lần vẽ màn hình, để tên vừa đổi ở màn Hồ sơ hiện ngay khi quay về Trang chủ
+    val displayName: String
+        get() = authRepository.currentUser?.displayName ?: ""
     // Màn hình đọc biến này; chỉ ViewModel được sửa (private set)
     var uiState by mutableStateOf(HomeUiState())
         private set
@@ -52,12 +54,24 @@ class HomeViewModel : ViewModel() {
         uiState = uiState.copy(isLoading = true, errorMessageRes = null, infoMessageRes = null)
         viewModelScope.launch {
             uiState = try {
-                uiState.copy(isLoading = false, summary = checkInRepository.getSummary())
+                uiState.copy(
+                    isLoading = false,
+                    summary = checkInRepository.getSummary(),
+                    followerCount = loadFollowerCount(),
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Không tải được dữ liệu check-in", e)
                 uiState.copy(isLoading = false, errorMessageRes = R.string.home_error_load)
             }
         }
+    }
+
+    // Số người thân đã theo dõi nhau, chỉ để hiển thị: đọc lỗi thì hiện 0, không chặn cả Trang chủ
+    private suspend fun loadFollowerCount(): Int = try {
+        relativeRepository.countConnected()
+    } catch (e: Exception) {
+        Log.w(TAG, "Không đếm được người theo dõi", e)
+        0
     }
 
     // Bấm "Tôi vẫn ổn"
@@ -85,15 +99,6 @@ class HomeViewModel : ViewModel() {
                 Log.e(TAG, "Không ghi nhận được lần xác nhận", e)
                 uiState.copy(isCheckingIn = false, errorMessageRes = R.string.home_error_check_in)
             }
-        }
-    }
-
-    // TẠM THỜI ở Trang chủ: chuyển sang màn Cài đặt khi có màn đó
-    fun signOut(context: Context) {
-        viewModelScope.launch {
-            ReminderScheduler.cancelAll(context) // đăng xuất thì không nhắc nữa
-            authRepository.signOut(context)
-            uiState = uiState.copy(isSignedOut = true)
         }
     }
 }

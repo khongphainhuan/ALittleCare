@@ -1,20 +1,69 @@
 package com.nhuanmai.alittlecare.ui
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.data.AuthRepository
+import com.nhuanmai.alittlecare.ui.screens.AccountRoute
+import com.nhuanmai.alittlecare.ui.screens.FollowRoute
+import com.nhuanmai.alittlecare.ui.screens.HistoryRoute
 import com.nhuanmai.alittlecare.ui.screens.HomeRoute
 import com.nhuanmai.alittlecare.ui.screens.InviteRoute
 import com.nhuanmai.alittlecare.ui.screens.LoginRoute
+import com.nhuanmai.alittlecare.ui.screens.ProfileRoute
+import com.nhuanmai.alittlecare.ui.screens.RelativesRoute
 
 // Tên các màn hình trong app
 object Routes {
     const val LOGIN = "login"
     const val HOME = "home"
+    const val HISTORY = "history"
+    const val RELATIVES = "relatives"
+    const val ACCOUNT = "account"
+    const val PROFILE = "profile"
     const val INVITE = "invite"
+    const val FOLLOW = "follow"
+}
+
+// Huy hiệu hiện số tối đa đến 9
+private const val MAX_BADGE_NUMBER = 9
+
+// 4 tab của thanh điều hướng dưới, theo thiết kế Figma
+private enum class BottomTab(
+    val route: String,
+    @StringRes val labelRes: Int,
+    @DrawableRes val iconRes: Int,
+) {
+    HOME(Routes.HOME, R.string.nav_home, R.drawable.ic_nav_home),
+    HISTORY(Routes.HISTORY, R.string.nav_history, R.drawable.ic_nav_history),
+    RELATIVES(Routes.RELATIVES, R.string.nav_relatives, R.drawable.ic_nav_relatives),
+    ACCOUNT(Routes.ACCOUNT, R.string.nav_settings, R.drawable.ic_nav_settings),
 }
 
 @Composable
@@ -26,30 +75,129 @@ fun AppNavigation() {
         if (AuthRepository().currentUser != null) Routes.HOME else Routes.LOGIN
     }
 
-    NavHost(navController = navController, startDestination = startDestination) {
-        composable(Routes.LOGIN) {
-            LoginRoute(
-                onSignedIn = {
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.LOGIN) { inclusive = true } // bỏ màn Đăng nhập khỏi chồng
-                    }
-                },
-            )
+    // Chỉ hiện thanh điều hướng dưới ở 4 màn chính
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val isTabScreen = BottomTab.entries.any { it.route == currentRoute }
+
+    // Số lời mời đang chờ (huy hiệu trên tab Người thân): chỉ theo dõi khi đang ở các tab chính
+    val badgeViewModel: RequestBadgeViewModel = viewModel()
+    LaunchedEffect(isTabScreen) {
+        if (isTabScreen) badgeViewModel.startListening() else badgeViewModel.stopListening()
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            modifier = Modifier
+                .weight(1f)
+                // Thanh điều hướng dưới đã chừa chỗ cho thanh hệ thống, màn hình phía trên không cần chừa nữa
+                .then(if (isTabScreen) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+        ) {
+            composable(Routes.LOGIN) {
+                LoginRoute(
+                    onSignedIn = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.LOGIN) { inclusive = true } // bỏ màn Đăng nhập khỏi chồng
+                        }
+                    },
+                )
+            }
+            composable(Routes.HOME) {
+                HomeRoute(onRelativesClick = { navController.navigateToTab(Routes.RELATIVES) })
+            }
+            composable(Routes.HISTORY) {
+                HistoryRoute()
+            }
+            composable(Routes.RELATIVES) {
+                RelativesRoute(
+                    onInviteClick = { navController.navigate(Routes.INVITE) },
+                    onEnterCodeClick = { navController.navigate(Routes.FOLLOW) },
+                )
+            }
+            composable(Routes.ACCOUNT) {
+                AccountRoute(
+                    onProfileClick = { navController.navigate(Routes.PROFILE) },
+                    onSignedOut = {
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(navController.graph.id) { inclusive = true } // xoá hết các màn đã mở, chỉ còn Đăng nhập
+                        }
+                    },
+                )
+            }
+            composable(Routes.PROFILE) {
+                ProfileRoute(onBackClick = { navController.popBackStack() })
+            }
+            composable(Routes.INVITE) {
+                InviteRoute(onBackClick = { navController.popBackStack() })
+            }
+            composable(Routes.FOLLOW) {
+                FollowRoute(
+                    onBackClick = { navController.popBackStack() },
+                    // Gửi lời mời xong thì quay lại tab Người thân (tab tự tải lại, thấy "Chờ xác nhận")
+                    onFollowed = { navController.popBackStack() },
+                )
+            }
         }
-        composable(Routes.HOME) {
-            HomeRoute(
-                onSignedOut = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true } // bỏ Trang chủ khỏi chồng
-                    }
-                },
-                onRelativesClick = { navController.navigate(Routes.INVITE) },
-            )
-        }
-        composable(Routes.INVITE) {
-            InviteRoute(
-                onBackClick = { navController.popBackStack() }, // quay về Trang chủ
+
+        if (isTabScreen) {
+            BottomBar(
+                currentRoute = currentRoute,
+                requestCount = badgeViewModel.requestCount,
+                onTabClick = { tab -> navController.navigateToTab(tab.route) },
             )
         }
     }
 }
+
+// Chuyển tab: luôn giữ Trang chủ ở đáy chồng, không mở trùng một tab nhiều lần.
+// Bấm Back ở tab khác sẽ về Trang chủ, bấm Back ở Trang chủ thì thoát app.
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(Routes.HOME) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+private fun BottomBar(
+    currentRoute: String?,
+    requestCount: Int,
+    onTabClick: (BottomTab) -> Unit,
+) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        BottomTab.entries.forEach { tab ->
+            NavigationBarItem(
+                selected = tab.route == currentRoute,
+                onClick = { onTabClick(tab) },
+                icon = {
+                    // Tab Người thân có lời mời đang chờ thì hiện số nhỏ màu đỏ
+                    val badgeCount = if (tab == BottomTab.RELATIVES) requestCount else 0
+                    BadgedBox(
+                        badge = {
+                            if (badgeCount > 0) {
+                                Badge { Text(text = badgeText(badgeCount)) }
+                            }
+                        },
+                    ) {
+                        Icon(painter = painterResource(tab.iconRes), contentDescription = null)
+                    }
+                },
+                label = { Text(text = stringResource(tab.labelRes)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
+    }
+}
+
+// Từ 1 đến 9 thì hiện số, nhiều hơn thì hiện "!" cho gọn
+private fun badgeText(count: Int): String =
+    if (count > MAX_BADGE_NUMBER) "!" else count.toString()

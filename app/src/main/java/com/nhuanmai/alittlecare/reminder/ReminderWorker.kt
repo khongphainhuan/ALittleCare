@@ -6,6 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.nhuanmai.alittlecare.data.AuthRepository
 import com.nhuanmai.alittlecare.data.CheckInRepository
+import com.nhuanmai.alittlecare.widget.CheckInWidget
+import androidx.glance.appwidget.updateAll
 
 private const val TAG = "ReminderWorker"
 
@@ -35,6 +37,8 @@ class ReminderWorker(
         if (!isCheckedInToday) {
             ReminderNotifier.show(applicationContext, type)
         }
+        // Đúng giờ nhắc thì vẽ lại widget (21:00 chuyển sang "Sắp hết ngày" màu đỏ)
+        CheckInWidget().updateAll(applicationContext)
         return Result.success()
     }
 

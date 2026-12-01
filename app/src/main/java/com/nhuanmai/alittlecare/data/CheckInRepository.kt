@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.nhuanmai.alittlecare.model.CheckInSummary
+import com.nhuanmai.alittlecare.model.LastCheckIn
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
 import java.time.ZoneId
@@ -25,11 +26,15 @@ class CheckInRepository {
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
 
+    // Thư mục checkIns của một người bất kỳ
+    private fun checkInsOf(uid: String): CollectionReference =
+        firestore.collection("users").document(uid).collection("checkIns")
+
     // Thư mục checkIns của người đang đăng nhập; báo lỗi rõ ràng nếu chưa đăng nhập
     private fun checkInsOfCurrentUser(): CollectionReference {
         val uid = auth.currentUser?.uid
             ?: throw IllegalStateException("Chưa đăng nhập")
-        return firestore.collection("users").document(uid).collection("checkIns")
+        return checkInsOf(uid)
     }
 
     // Ghi nhận "Tôi vẫn ổn" cho hôm nay.
@@ -42,14 +47,25 @@ class CheckInRepository {
             .await()
     }
 
-    // Đọc tình hình check-in: hôm nay đã xác nhận chưa, lúc mấy giờ, chuỗi bao nhiêu ngày.
-    suspend fun getSummary(): CheckInSummary {
-        val documents = checkInsOfCurrentUser()
-            .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING) // ngày mới nhất trước
+    // Các tài liệu check-in gần nhất (tối đa 1 năm), ngày mới nhất trước
+    private suspend fun loadRecentDocuments(): List<DocumentSnapshot> =
+        checkInsOfCurrentUser()
+            .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
             .limit(MAX_DAYS_TO_LOAD)
             .get()
             .await()
             .documents
+
+    // Tập các ngày đã xác nhận trong 1 năm gần nhất (màn Lịch sử).
+    // Bỏ qua tài liệu có tên không phải ngày hợp lệ.
+    suspend fun getCheckedInDates(): Set<LocalDate> =
+        loadRecentDocuments()
+            .mapNotNull { runCatching { LocalDate.parse(it.id) }.getOrNull() }
+            .toSet()
+
+    // Đọc tình hình check-in: hôm nay đã xác nhận chưa, lúc mấy giờ, chuỗi bao nhiêu ngày.
+    suspend fun getSummary(): CheckInSummary {
+        val documents = loadRecentDocuments()
 
         val today = LocalDate.now()
 
@@ -71,6 +87,28 @@ class CheckInRepository {
             checkedInTodayAt = checkedInTodayAt,
             streakDays = countStreak(checkedInDates, today),
         )
+    }
+
+    // Lần xác nhận gần nhất của một người (dùng cho người thân theo dõi).
+    // Firestore Rules chỉ cho đọc nếu mình là chủ hoặc là người thân đang theo dõi người đó.
+    suspend fun getLastCheckIn(uid: String): LastCheckIn? {
+        val document = checkInsOf(uid)
+            .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING) // ngày mới nhất trước
+            .limit(1)
+            .get()
+            .await()
+            .documents
+            .firstOrNull()
+            ?: return null // chưa xác nhận lần nào
+
+        val date = runCatching { LocalDate.parse(document.id) }.getOrNull() ?: return null
+        val time = document
+            .getTimestamp(FIELD_CHECKED_IN_AT, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            ?.toDate()
+            ?.toInstant()
+            ?.atZone(ZoneId.systemDefault())
+            ?.toLocalTime()
+        return LastCheckIn(date = date, time = time)
     }
 
     // Đếm số ngày liên tiếp tính lùi từ hôm nay.
