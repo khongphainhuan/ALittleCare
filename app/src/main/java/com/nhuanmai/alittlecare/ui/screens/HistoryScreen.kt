@@ -46,6 +46,9 @@ private const val DAYS_PER_WEEK = 7
 // Độ mờ của số ngày chưa tới
 private const val FUTURE_DAY_ALPHA = 0.4f
 
+// Nền đỏ nhạt cho ngày bỏ lỡ (màu đỏ cảnh báo pha loãng)
+private const val MISSED_BACKGROUND_ALPHA = 0.12f
+
 // Tên thứ, bắt đầu từ thứ Hai như lịch Việt Nam
 private val WEEKDAY_LABEL_RES = listOf(
     R.string.weekday_mon, R.string.weekday_tue, R.string.weekday_wed, R.string.weekday_thu,
@@ -125,6 +128,7 @@ fun HistoryScreen(
                 MonthCalendar(
                     month = state.month,
                     checkedInDates = checkedInDates,
+                    firstDate = state.firstDate,
                     today = today,
                     canGoPrevious = state.canGoPrevious,
                     canGoNext = state.canGoNext,
@@ -143,6 +147,7 @@ fun HistoryScreen(
 private fun MonthCalendar(
     month: YearMonth,
     checkedInDates: Set<LocalDate>,
+    firstDate: LocalDate?,
     today: LocalDate,
     canGoPrevious: Boolean,
     canGoNext: Boolean,
@@ -207,9 +212,11 @@ private fun MonthCalendar(
                     Box(modifier = Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                         if (dayNumber in 1..month.lengthOfMonth()) {
                             val date = month.atDay(dayNumber)
+                            val isCheckedIn = date in checkedInDates
                             DayCell(
                                 day = dayNumber,
-                                isCheckedIn = date in checkedInDates,
+                                isCheckedIn = isCheckedIn,
+                                isMissed = !isCheckedIn && isMissedDay(date, firstDate, today),
                                 isToday = date == today,
                                 isFuture = date.isAfter(today),
                             )
@@ -221,10 +228,17 @@ private fun MonthCalendar(
     }
 }
 
-// Một ô ngày: đã xác nhận = nền xanh nhạt chữ đậm; hôm nay = vòng viền; ngày chưa tới = chữ mờ
+// Ngày bỏ lỡ: đã bắt đầu dùng app (từ ngày tạo tài khoản) và đã qua hẳn (trước hôm nay).
+// Hôm nay chưa tính là bỏ lỡ vì vẫn còn hạn đến 0h. Ngày trước khi dùng app cũng không tính.
+private fun isMissedDay(date: LocalDate, firstDate: LocalDate?, today: LocalDate): Boolean =
+    firstDate != null && !date.isBefore(firstDate) && date.isBefore(today)
+
+// Một ô ngày: đã xác nhận = nền xanh nhạt chữ đậm; bỏ lỡ = nền đỏ nhạt chữ đỏ;
+// hôm nay = vòng viền; ngày chưa tới = chữ mờ
 @Composable
-private fun DayCell(day: Int, isCheckedIn: Boolean, isToday: Boolean, isFuture: Boolean) {
+private fun DayCell(day: Int, isCheckedIn: Boolean, isMissed: Boolean, isToday: Boolean, isFuture: Boolean) {
     val textColor = when {
+        isMissed -> MaterialTheme.colorScheme.error
         isCheckedIn || isToday -> MaterialTheme.colorScheme.onPrimaryContainer
         isFuture -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = FUTURE_DAY_ALPHA)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -234,7 +248,13 @@ private fun DayCell(day: Int, isCheckedIn: Boolean, isToday: Boolean, isFuture: 
             .padding(3.dp)
             .fillMaxSize()
             .clip(CircleShape)
-            .background(if (isCheckedIn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .background(
+                when {
+                    isCheckedIn -> MaterialTheme.colorScheme.primaryContainer
+                    isMissed -> MaterialTheme.colorScheme.error.copy(alpha = MISSED_BACKGROUND_ALPHA)
+                    else -> MaterialTheme.colorScheme.surface
+                },
+            )
             .border(
                 width = if (isToday) 1.5.dp else 0.dp,
                 color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
@@ -245,7 +265,7 @@ private fun DayCell(day: Int, isCheckedIn: Boolean, isToday: Boolean, isFuture: 
         Text(
             text = day.toString(),
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = if (isCheckedIn || isToday) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (isCheckedIn || isMissed || isToday) FontWeight.Bold else FontWeight.Normal,
             ),
             color = textColor,
         )
@@ -262,6 +282,19 @@ private fun Legend() {
         Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer))
         Text(
             text = stringResource(R.string.history_legend_checked),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Box(
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.error.copy(alpha = MISSED_BACKGROUND_ALPHA))
+                .border(width = 1.dp, color = MaterialTheme.colorScheme.error, shape = CircleShape),
+        )
+        Text(
+            text = stringResource(R.string.history_legend_missed),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -324,7 +357,7 @@ private fun SummaryCard(stats: MonthStats) {
 }
 
 // Tính thống kê của một tháng.
-// Chỉ đếm từ ngày xác nhận đầu tiên (trước đó chưa dùng app) đến hôm qua;
+// Chỉ đếm từ ngày bắt đầu dùng app (trước đó chưa có tài khoản) đến hôm qua;
 // hôm nay chỉ tính khi đã xác nhận, vì hôm nay vẫn còn hạn đến 0h.
 private fun monthStats(
     month: YearMonth,
@@ -352,7 +385,8 @@ private fun HistoryScreenPreview() {
         HistoryScreen(
             state = HistoryUiState(
                 isLoading = false,
-                checkedInDates = (1L..8L).map { today.minusDays(it) }.toSet(),
+                // 8 ngày gần nhất, bỏ trống 2 ngày để xem màu bỏ lỡ
+                checkedInDates = (1L..8L).filter { it != 3L && it != 5L }.map { today.minusDays(it) }.toSet(),
             ),
             onPreviousClick = {},
             onNextClick = {},

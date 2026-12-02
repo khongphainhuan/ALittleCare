@@ -39,6 +39,7 @@ data class Connection(
     val photo: String?,                // ảnh đại diện Base64 (chỉ có khi ACCEPTED); null = hiện chữ cái đầu
     val status: ConnectionStatus,
     val lastCheckIn: LastCheckIn?,     // chỉ có khi ACCEPTED; null nếu chưa xác nhận lần nào
+    val phone: String? = null,         // chỉ có khi ACCEPTED và người đó đã thêm số; dùng cho nút Gọi
 ) {
     fun checkInStatus(today: LocalDate): CheckInStatus {
         val lastDate = lastCheckIn?.date ?: return CheckInStatus.NO_DATA

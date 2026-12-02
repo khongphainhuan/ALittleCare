@@ -205,6 +205,7 @@ class RelativeRepository {
                             photo = ProfileRepository.photoOf(profile),
                             status = status,
                             lastCheckIn = checkInRepository.getLastCheckIn(document.id),
+                            phone = ProfileRepository.phoneOf(profile),
                         )
                     } else {
                         // Chưa đồng ý thì chưa được đọc hồ sơ của nhau, dùng tên lưu lúc gửi lời mời

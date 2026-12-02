@@ -13,12 +13,17 @@ import kotlinx.coroutines.tasks.await
 // Tên trường trong tài liệu users/{uid}
 private const val FIELD_NAME = "name"
 private const val FIELD_PHOTO = "photo"
+private const val FIELD_PHONE = "phone"
+
+// Số điện thoại hợp lệ: có thể bắt đầu bằng +, sau đó 8–15 chữ số (đã bỏ khoảng trắng, dấu chấm, gạch)
+private val PHONE_PATTERN = Regex("^\\+?[0-9]{8,15}$")
+private val PHONE_SEPARATORS = Regex("[\\s.\\-()]")
 
 // Nhà cung cấp đăng nhập Google trong Firebase Auth
 private const val GOOGLE_PROVIDER_ID = "google.com"
 
-// Nơi duy nhất đọc/ghi hồ sơ (tên, ảnh đại diện).
-// users/{uid} → { name, photo }   người thân đã kết nối cũng đọc được (Firestore Rules)
+// Nơi duy nhất đọc/ghi hồ sơ (tên, ảnh đại diện, số điện thoại).
+// users/{uid} → { name, photo, phone }   người thân đã kết nối cũng đọc được (Firestore Rules)
 class ProfileRepository {
 
     private val auth = FirebaseAuth.getInstance()
@@ -35,7 +40,16 @@ class ProfileRepository {
             name = snapshot.getString(FIELD_NAME)?.takeIf { it.isNotBlank() } ?: (user.displayName ?: ""),
             email = user.email ?: "",
             photo = snapshot.getString(FIELD_PHOTO),
+            phone = snapshot.getString(FIELD_PHONE),
         )
+    }
+
+    // Lưu số điện thoại (đã chuẩn hoá); null = xoá số
+    suspend fun updatePhone(phone: String?) {
+        val user = currentUser()
+        firestore.collection("users").document(user.uid)
+            .set(mapOf(FIELD_PHONE to (phone ?: FieldValue.delete())), SetOptions.merge())
+            .await()
     }
 
     // Đổi tên: lưu cả vào Firebase Auth (Trang chủ, widget đọc từ đây) và Firestore (người thân đọc từ đây)
@@ -66,6 +80,15 @@ class ProfileRepository {
         // Tên và ảnh của người khác, đọc từ tài liệu users/{uid} của họ
         fun nameOf(snapshot: DocumentSnapshot): String? = snapshot.getString(FIELD_NAME)?.takeIf { it.isNotBlank() }
         fun photoOf(snapshot: DocumentSnapshot): String? = snapshot.getString(FIELD_PHOTO)
+        fun phoneOf(snapshot: DocumentSnapshot): String? = snapshot.getString(FIELD_PHONE)?.takeIf { it.isNotBlank() }
+
+        // Bỏ khoảng trắng, dấu chấm, gạch ngang, ngoặc: "090 123.4567" → "0901234567".
+        // Trả về null nếu không phải số điện thoại hợp lệ.
+        fun normalizePhone(input: String): String? =
+            input.replace(PHONE_SEPARATORS, "").takeIf { PHONE_PATTERN.matches(it) }
+
+        // Ô nhập số điện thoại tối đa 20 ký tự (tính cả khoảng trắng)
+        const val PHONE_INPUT_MAX_LENGTH = 20
 
         // Ô đổi tên tối đa 30 ký tự
         const val NAME_MAX_LENGTH = 30

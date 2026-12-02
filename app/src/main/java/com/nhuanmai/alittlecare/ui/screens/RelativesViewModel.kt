@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.firestore.ListenerRegistration
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.data.AnalyticsLogger
+import com.nhuanmai.alittlecare.data.ChatRepository
 import com.nhuanmai.alittlecare.data.RelativeRepository
 import com.nhuanmai.alittlecare.model.Connection
 import com.nhuanmai.alittlecare.model.ConnectionStatus
@@ -22,11 +24,15 @@ data class RelativesUiState(
     val isLoading: Boolean = true,               // đang tải lần đầu → skeleton
     val busyUid: String? = null,                 // đang Đồng ý / Từ chối / Huỷ với người này → khoá nút
     val pendingRemoval: Connection? = null,      // đang hỏi "Huỷ theo dõi?" → hiện hộp thoại
+    val unreadCounts: Map<String, Int> = emptyMap(), // số tin chưa đọc theo uid người thân → số đỏ cuối dòng
     @StringRes val errorMessageRes: Int? = null,
 ) {
     // Chia danh sách thành 2 phần: lời mời chờ mình (ở trên) và những người còn lại (ở dưới)
     val received: List<Connection> get() = connections.orEmptyList().filter { it.status == ConnectionStatus.RECEIVED }
     val others: List<Connection> get() = connections.orEmptyList().filter { it.status != ConnectionStatus.RECEIVED }
+
+    // Tổng số tin chưa đọc (huy hiệu trên biểu tượng trò chuyện)
+    val totalUnread: Int get() = unreadCounts.values.sum()
 }
 
 private fun List<Connection>?.orEmptyList(): List<Connection> = this ?: emptyList()
@@ -34,17 +40,44 @@ private fun List<Connection>?.orEmptyList(): List<Connection> = this ?: emptyLis
 class RelativesViewModel : ViewModel() {
 
     private val relativeRepository = RelativeRepository()
+    private val chatRepository = ChatRepository()
+    private var chatRegistration: ListenerRegistration? = null
 
     var uiState by mutableStateOf(RelativesUiState())
         private set
+
+    // Lắng nghe tin nhắn mới (Firestore snapshot listener) khi đang mở tab Người thân
+    fun startListeningChats() {
+        if (chatRegistration != null) return
+        chatRegistration = try {
+            chatRepository.listenChats { chats ->
+                uiState = uiState.copy(unreadCounts = chats.associate { it.otherUid to it.unreadCount })
+            }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Chưa đăng nhập, không theo dõi tin nhắn", e)
+            null
+        }
+    }
+
+    fun stopListeningChats() {
+        chatRegistration?.remove()
+        chatRegistration = null
+    }
+
+    override fun onCleared() {
+        stopListeningChats()
+    }
 
     // Tải danh sách. Gọi mỗi lần mở tab (để thấy lời mời mới) và khi bấm "Thử lại".
     // Đã có dữ liệu thì tải lại ngầm, không hiện skeleton nữa để màn hình không bị nháy.
     fun loadConnections() {
         uiState = uiState.copy(isLoading = uiState.connections == null, errorMessageRes = null)
         viewModelScope.launch {
+            // Tải xong rồi mới đọc uiState để sao chép. Nếu viết uiState.copy(connections = getConnections())
+            // thì Kotlin lấy uiState cũ TRƯỚC khi chờ tải, và ghi đè mất số tin chưa đọc mà listener vừa cập nhật.
             uiState = try {
-                uiState.copy(isLoading = false, connections = relativeRepository.getConnections())
+                val connections = relativeRepository.getConnections()
+                uiState.copy(isLoading = false, connections = connections)
             } catch (e: Exception) {
                 Log.e(TAG, "Không tải được người thân", e)
                 uiState.copy(isLoading = false, errorMessageRes = R.string.relatives_error_load)

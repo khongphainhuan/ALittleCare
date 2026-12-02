@@ -91,6 +91,7 @@
     <string name="weekday_sun">CN</string>
     <string name="history_legend_checked">Đã check-in</string>
     <string name="history_legend_today">Hôm nay</string>
+    <string name="history_legend_missed">Bỏ lỡ</string>
     <string name="history_summary_days">%1$d/%2$d ngày</string>
     <string name="history_summary_perfect">Bạn chưa bỏ lỡ ngày nào trong tháng này</string>
     <string name="history_summary_missed">Bạn đã bỏ lỡ %1$d ngày trong tháng này</string>
@@ -119,7 +120,13 @@
     <!-- Tab Cài đặt -->
     <string name="account_title">Cài đặt</string>
     <string name="account_reminder_label">Giờ nhắc hằng ngày</string>
-    <string name="account_reminder_value">%1$s và %2$s · Hạn xác nhận trước 0h</string>
+    <string name="account_reminder_deadline">Chạm để đổi giờ · Hạn xác nhận trước 0h</string>
+    <string name="account_reminder_morning">Nhắc buổi sáng</string>
+    <string name="account_reminder_morning_hint">Nhắc bạn check-in mỗi ngày</string>
+    <string name="account_reminder_evening">Nhắc buổi tối</string>
+    <string name="account_reminder_evening_hint">Nhắc lần cuối, widget chuyển đỏ</string>
+    <string name="account_reminder_save">Lưu</string>
+    <string name="account_reminder_error_order">Giờ nhắc buổi sáng phải sớm hơn buổi tối.</string>
 
     <!-- Màn 15 · Widget -->
     <string name="widget_name">Little Care</string>
@@ -130,6 +137,9 @@
     <string name="widget_subtitle_late">Còn %1$d giờ để xác nhận bạn vẫn ổn</string>
     <string name="widget_title_checked_in">Hôm nay bạn vẫn ổn</string>
     <string name="widget_subtitle_checked_in">Lúc %1$s hôm nay</string>
+    <string name="widget_relatives_title">Người thân</string>
+    <string name="widget_relatives_empty">Chưa có người thân theo dõi nhau. Mời người thân ngay trong app nhé.</string>
+    <string name="widget_relatives_error">Chưa tải được danh sách người thân</string>
 
     <!-- Màn Hồ sơ -->
     <string name="profile_title">Hồ sơ</string>
@@ -159,4 +169,71 @@
     <!-- Thông báo chung (Cloud Messaging) -->
     <string name="announcement_channel_name">Tin từ A Little Care</string>
     <string name="announcement_channel_description">Mẹo sử dụng, cập nhật mới và thông báo chung</string>
+
+    <!-- 01 Splash -->
+    <string name="splash_tagline">Hôm nay bạn vẫn ổn chứ?</string>
+    <string name="splash_in_development">Phiên bản thử nghiệm · Ứng dụng đang trong quá trình phát triển</string>
+
+    <!-- 02–04 Giới thiệu -->
+    <string name="intro_skip">Bỏ qua</string>
+    <string name="intro_next">Tiếp tục</string>
+    <string name="intro_start">Bắt đầu</string>
+    <string name="intro1_title">Ở một mình, nhưng không đơn\u00A0độc</string>
+    <string name="intro1_body">Mỗi ngày chỉ một chạm để người thân biết bạn vẫn ổn. Nếu chẳng may có chuyện, sẽ luôn có người biết và đến giúp\u00A0bạn.</string>
+    <string name="intro2_title">Hoạt động thế nào?</string>
+    <string name="intro2_body">Ba bước đơn giản giữ bạn an toàn mỗi\u00A0ngày</string>
+    <string name="intro2_step1_title">Mỗi ngày bấm “Tôi vẫn ổn”</string>
+    <string name="intro2_step1_body">Ngay trong app hoặc từ widget trên màn hình chính.</string>
+    <string name="intro2_step2_title">Quên? App sẽ nhắc bạn</string>
+    <string name="intro2_step2_body">Thông báo nhắc khi sắp hết ngày mà bạn chưa xác nhận.</string>
+    <string name="intro2_step3_title">Im lặng quá lâu?</string>
+    <string name="intro2_step3_body">Người thân sẽ được báo để liên lạc với bạn ngay.</string>
+    <string name="intro3_title">Kết nối với người thân</string>
+    <string name="intro3_body">Mời ba mẹ hoặc bạn thân theo dõi. Họ yên tâm khi thấy bạn ổn, và được báo ngay khi bạn cần\u00A0giúp.</string>
+    <string name="intro3_person1">Mẹ</string>
+    <string name="intro3_person2">Ba</string>
+    <string name="intro3_person3">Lan</string>
+
+    <!-- 08 Xin quyền thông báo -->
+    <string name="permission_title">Đừng bỏ lỡ lời nhắc</string>
+    <string name="permission_body">A\u00A0Little\u00A0Care cần quyền gửi thông báo để nhắc bạn check-in đúng giờ. Đây là tính năng quan trọng nhất của\u00A0app.</string>
+    <string name="permission_allow">Cho phép thông báo</string>
+    <string name="permission_later">Để sau</string>
+
+    <!-- 10 Check-in thành công -->
+    <string name="success_title">Mọi người đã biết bạn vẫn\u00A0ổn!</string>
+    <string name="success_title_alone">Đã ghi nhận hôm nay bạn vẫn\u00A0ổn!</string>
+    <string name="success_relatives">%d người thân sẽ thấy hôm nay bạn vẫn\u00A0ổn.</string>
+    <string name="success_no_relatives">Hãy mời người thân theo dõi để họ yên tâm về\u00A0bạn.</string>
+    <string name="success_streak">%d ngày liên tiếp</string>
+    <string name="success_streak_hint">Giữ vững chuỗi ngày nhé!</string>
+    <string name="success_home">Về trang chủ</string>
+
+    <!-- Số điện thoại trong Hồ sơ -->
+    <string name="profile_phone_label">Số điện thoại</string>
+    <string name="profile_phone_empty">Chưa thêm</string>
+    <string name="profile_phone_title">Số điện thoại</string>
+    <string name="profile_phone_hint">Chỉ người thân đã theo dõi nhau mới thấy, để bấm Gọi khi cần.</string>
+    <string name="profile_phone_placeholder">Ví dụ: 0901 234 567</string>
+    <string name="profile_error_phone_invalid">Số điện thoại chưa đúng. Nhập 8–15 chữ số, có thể bắt đầu bằng +.</string>
+    <string name="profile_error_phone">Chưa lưu được số điện thoại. Kiểm tra mạng rồi thử lại nhé.</string>
+
+    <!-- Trò chuyện -->
+    <string name="chat_list_title">Trò chuyện</string>
+    <string name="chat_list_empty">Chưa có người thân theo dõi nhau. Mời người thân trước rồi nhắn tin hỏi thăm nhé.</string>
+    <string name="chat_list_no_message">Gửi lời hỏi thăm đầu tiên</string>
+    <string name="chat_list_from_me">Bạn: %1$s</string>
+    <string name="chat_list_error_load">Không tải được danh sách trò chuyện.</string>
+    <string name="chat_input_placeholder">Nhắn tin hỏi thăm…</string>
+    <string name="chat_send">Gửi</string>
+    <string name="chat_call">Gọi điện</string>
+    <string name="chat_no_phone">Người này chưa thêm số điện thoại</string>
+    <string name="chat_no_dialer">Máy này không gọi điện được</string>
+    <string name="chat_empty">Chưa có tin nhắn nào với %1$s. Gửi một lời hỏi thăm nhé:</string>
+    <string name="chat_suggestion_1">Hôm nay bạn ổn chứ?</string>
+    <string name="chat_suggestion_2">Nhớ ăn uống đầy đủ nhé!</string>
+    <string name="chat_suggestion_3">Rảnh thì gọi cho mình nha</string>
+    <string name="chat_error_load">Không mở được cuộc trò chuyện. Kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="chat_error_send">Chưa gửi được tin nhắn. Thử lại nhé.</string>
+    <string name="chat_error_not_connected">Hai bạn cần theo dõi nhau mới nhắn tin được.</string>
 </resources>

@@ -1,9 +1,16 @@
 package com.nhuanmai.alittlecare.ui.screens
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,11 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,13 +55,15 @@ import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.alert.MissedCheckInWorker
 import com.nhuanmai.alittlecare.announcement.AnnouncementNotifier
 import com.nhuanmai.alittlecare.model.CheckInSummary
-import com.nhuanmai.alittlecare.reminder.ReminderNotifier
 import com.nhuanmai.alittlecare.reminder.ReminderScheduler
+import com.nhuanmai.alittlecare.reminder.ReminderSettings
 import com.nhuanmai.alittlecare.reminder.ReminderType
 import com.nhuanmai.alittlecare.ui.components.SkeletonBox
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
 import com.nhuanmai.alittlecare.widget.CheckInWidget
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -68,6 +79,22 @@ private val CHECK_IN_OUTER_SIZE = 236.dp
 private val CHECK_IN_BUTTON_SIZE = 196.dp
 private val STAT_CARD_HEIGHT = 80.dp
 
+// Hiệu ứng "thở" của nút Tôi vẫn ổn
+private const val BREATH_DURATION_MS = 1_600      // một lần phồng lên (hoặc thu lại)
+private const val HALO_MIN_SCALE = 0.94f          // vòng xanh nhạt nhỏ nhất
+private const val HALO_MAX_SCALE = 1.04f          // vòng xanh nhạt lớn nhất
+private const val RIPPLE_DURATION_MS = 2_400      // một làn sóng từ lúc xuất hiện đến khi tan
+private const val RIPPLE_START_SCALE = 0.85f      // sóng bắt đầu nấp sau vòng xanh nhạt
+private const val RIPPLE_END_SCALE = 1.3f         // sóng lan ra ngoài vòng rồi biến mất
+private const val RIPPLE_ALPHA = 0.25f            // độ đậm của sóng
+
+// Hiệu ứng một lần khi vừa check-in thành công
+private const val CELEBRATE_DURATION_MS = 600     // sóng lớn bung ra; xong thì mở màn Thành công
+private const val BURST_END_SCALE = 1.6f          // sóng lớn lan xa hơn sóng thường
+private const val BURST_ALPHA = 0.35f             // sóng lớn đậm hơn sóng thường
+private const val BOUNCE_SCALE = 1.08f            // nút nảy lên tới 108% rồi về 100%
+private const val BOUNCE_UP_MS = 150
+
 private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val DATE_FORMATTER: DateTimeFormatter =
     DateTimeFormatter.ofPattern("EEEE, d 'tháng' M", Locale.forLanguageTag("vi")) // "Thứ Sáu, 23 tháng 10"
@@ -76,24 +103,27 @@ private val DATE_FORMATTER: DateTimeFormatter =
 @Composable
 fun HomeRoute(
     onRelativesClick: () -> Unit,
+    onCheckedIn: (streakDays: Int, relativeCount: Int) -> Unit,
     viewModel: HomeViewModel = viewModel(),
 ) {
     val context = LocalContext.current
     val state = viewModel.uiState
 
-    // Hộp thoại xin quyền thông báo (Android 13+). Được hay không vẫn lên lịch:
-    // không có quyền thì ReminderNotifier tự bỏ qua, cấp quyền sau vẫn nhắc được.
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { }
-
-    // Vào Trang chủ (đã đăng nhập): lên lịch nhắc, sẵn sàng nhận tin chung, xin quyền nếu chưa có
+    // Vào Trang chủ (đã đăng nhập): lên lịch nhắc và cảnh báo, sẵn sàng nhận tin chung.
+    // Quyền thông báo đã xin ở màn 08 ngay sau khi đăng nhập; từ chối thì các thông báo tự bỏ qua.
     LaunchedEffect(Unit) {
         ReminderScheduler.scheduleAll(context)
         MissedCheckInWorker.schedule(context)
         AnnouncementNotifier.setUp(context)
-        if (!ReminderNotifier.hasNotificationPermission(context)) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    // Vừa check-in thành công: để nút chạy hiệu ứng "đã gửi" xong rồi mới mở màn 10 Thành công (một lần)
+    LaunchedEffect(state.justCheckedIn) {
+        val summary = state.summary
+        if (state.justCheckedIn && summary != null) {
+            delay(CELEBRATE_DURATION_MS.toLong())
+            viewModel.onCheckInSuccessShown()
+            onCheckedIn(summary.streakDays, state.followerCount)
         }
     }
 
@@ -108,6 +138,7 @@ fun HomeRoute(
         onCheckInClick = viewModel::checkIn,
         onRetryClick = viewModel::loadSummary,
         onRelativesClick = onRelativesClick,
+        morningReminderTime = ReminderSettings.timeOf(context, ReminderType.MORNING), // giờ người dùng đã chọn
     )
 }
 
@@ -120,6 +151,7 @@ fun HomeScreen(
     onRetryClick: () -> Unit,
     onRelativesClick: () -> Unit,
     modifier: Modifier = Modifier,
+    morningReminderTime: LocalTime = ReminderType.MORNING.defaultTime,
 ) {
     // Tài khoản không có tên thì gọi là "bạn"
     val name = displayName.ifBlank { stringResource(R.string.home_default_name) }
@@ -184,13 +216,14 @@ fun HomeScreen(
                 CheckInButton(
                     isCheckedIn = checkedInAt != null,
                     isCheckingIn = state.isCheckingIn,
+                    celebrate = state.justCheckedIn,
                     onClick = onCheckInClick,
                 )
                 Text(
                     text = if (checkedInAt != null) {
                         stringResource(R.string.home_checked_in_info, checkedInAt.format(TIME_FORMATTER))
                     } else {
-                        stringResource(R.string.home_reminder_info, ReminderType.MORNING.time.format(TIME_FORMATTER))
+                        stringResource(R.string.home_reminder_info, morningReminderTime.format(TIME_FORMATTER))
                     },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -235,23 +268,109 @@ fun HomeScreen(
     }
 }
 
-// Nút tròn lớn "Tôi vẫn ổn": vòng ngoài xanh nhạt, nút trong xanh đậm có bóng
+// Nút tròn lớn "Tôi vẫn ổn": vòng ngoài xanh nhạt, nút trong xanh đậm có bóng.
+// Khi chưa xác nhận, nút "thở" để mời người dùng bấm:
+//  - vòng xanh nhạt phồng lên, thu lại nhẹ nhàng;
+//  - một làn sóng lan ra từ nút rồi mờ dần (giống hiệu ứng ripple/pulse).
+// Đã xác nhận hoặc đang gửi thì đứng yên.
+// celebrate = true (vừa gửi thành công): chạy hiệu ứng một lần — sóng lớn bung ra, nút nảy lên rồi về chỗ.
 @Composable
 private fun CheckInButton(
     isCheckedIn: Boolean,
     isCheckingIn: Boolean,
+    celebrate: Boolean,
     onClick: () -> Unit,
 ) {
+    // Hiệu ứng "đã gửi": burst đi từ 0 đến 1 (sóng lan ra và tan), bounce là độ phóng của nút
+    val burst = remember { Animatable(0f) }
+    val bounce = remember { Animatable(1f) }
+    LaunchedEffect(celebrate) {
+        if (!celebrate) return@LaunchedEffect
+        launch {
+            burst.snapTo(0f)
+            burst.animateTo(1f, tween(durationMillis = CELEBRATE_DURATION_MS, easing = FastOutSlowInEasing))
+        }
+        bounce.animateTo(BOUNCE_SCALE, tween(durationMillis = BOUNCE_UP_MS))
+        bounce.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
+
+    val isPulsing = !isCheckedIn && !isCheckingIn
+    val transition = rememberInfiniteTransition(label = "checkInPulse")
+    // Vòng xanh nhạt: to dần rồi nhỏ dần, lặp lại
+    val haloScale by transition.animateFloat(
+        initialValue = HALO_MIN_SCALE,
+        targetValue = HALO_MAX_SCALE,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = BREATH_DURATION_MS, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "haloScale",
+    )
+    // Làn sóng: tiến độ 0 → 1 rồi bắt đầu lại từ đầu
+    val rippleProgress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = RIPPLE_DURATION_MS, easing = LinearOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "rippleProgress",
+    )
+    val rippleColor = MaterialTheme.colorScheme.primary.copy(alpha = RIPPLE_ALPHA)
+
     Box(
-        modifier = Modifier
-            .size(CHECK_IN_OUTER_SIZE)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.size(CHECK_IN_OUTER_SIZE),
         contentAlignment = Alignment.Center,
     ) {
+        if (isPulsing) {
+            // Làn sóng: bắt đầu nấp sau vòng xanh nhạt, lan rộng ra ngoài và mờ dần đến khi biến mất
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        val scale = RIPPLE_START_SCALE + (RIPPLE_END_SCALE - RIPPLE_START_SCALE) * rippleProgress
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = 1f - rippleProgress
+                    }
+                    .clip(CircleShape)
+                    .background(rippleColor),
+            )
+        }
+        if (burst.value > 0f && burst.value < 1f) {
+            // Sóng lớn khi vừa gửi xong: đậm hơn, lan xa hơn sóng thường và chỉ chạy một lần
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        val scale = 1f + (BURST_END_SCALE - 1f) * burst.value
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = 1f - burst.value
+                    }
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = BURST_ALPHA)),
+            )
+        }
+        // Vòng xanh nhạt quanh nút
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    val scale = if (isPulsing) haloScale else 1f
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer),
+        )
         Column(
             modifier = Modifier
                 .size(CHECK_IN_BUTTON_SIZE)
+                .graphicsLayer {
+                    scaleX = bounce.value
+                    scaleY = bounce.value
+                }
                 .shadow(elevation = 12.dp, shape = CircleShape, spotColor = MaterialTheme.colorScheme.primary)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)

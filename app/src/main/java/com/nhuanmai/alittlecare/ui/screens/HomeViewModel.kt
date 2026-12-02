@@ -29,6 +29,7 @@ data class HomeUiState(
     val isCheckingIn: Boolean = false,        // đang gửi "Tôi vẫn ổn"
     @StringRes val errorMessageRes: Int? = null,
     @StringRes val infoMessageRes: Int? = null,
+    val justCheckedIn: Boolean = false,       // vừa check-in và đã lên máy chủ → mở màn Thành công một lần
 )
 
 class HomeViewModel : ViewModel() {
@@ -94,11 +95,19 @@ class HomeViewModel : ViewModel() {
                     isCheckingIn = false,
                     summary = summary,
                     infoMessageRes = if (isSynced) null else R.string.home_check_in_pending,
+                    // Chỉ chúc mừng khi máy chủ đã nhận, vì lúc đó người thân mới thấy được.
+                    // Mất mạng thì ở lại Trang chủ với dòng "đã ghi nhận trên máy".
+                    justCheckedIn = isSynced,
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Không ghi nhận được lần xác nhận", e)
                 uiState.copy(isCheckingIn = false, errorMessageRes = R.string.home_error_check_in)
             }
         }
+    }
+
+    // Trang chủ đã mở màn Thành công: tắt cờ để quay về không bị mở lại lần nữa
+    fun onCheckInSuccessShown() {
+        uiState = uiState.copy(justCheckedIn = false)
     }
 }

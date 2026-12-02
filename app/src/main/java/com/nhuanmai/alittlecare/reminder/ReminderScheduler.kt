@@ -18,15 +18,19 @@ object ReminderScheduler {
 
     // Lên lịch cả hai lần nhắc. Gọi nhiều lần cũng không bị trùng (enqueueUniquePeriodicWork).
     fun scheduleAll(context: Context) {
-        val workManager = WorkManager.getInstance(context)
-        ReminderType.entries.forEach { type ->
-            val request = PeriodicWorkRequestBuilder<ReminderWorker>(REPEAT_INTERVAL_DAYS, TimeUnit.DAYS)
-                .setInitialDelay(millisUntilNext(type.time), TimeUnit.MILLISECONDS)
-                .setInputData(workDataOf(ReminderWorker.KEY_REMINDER_TYPE to type.name))
-                .build()
-            // UPDATE: nếu đã có lịch thì cập nhật theo giờ mới, không tạo thêm lịch thứ hai
-            workManager.enqueueUniquePeriodicWork(type.workName, ExistingPeriodicWorkPolicy.UPDATE, request)
-        }
+        ReminderType.entries.forEach { type -> schedule(context, type) }
+    }
+
+    // Lên lịch (hoặc lên lịch lại sau khi đổi giờ) một lần nhắc, theo giờ người dùng đã chọn
+    fun schedule(context: Context, type: ReminderType) {
+        val time = ReminderSettings.timeOf(context, type)
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(REPEAT_INTERVAL_DAYS, TimeUnit.DAYS)
+            .setInitialDelay(millisUntilNext(time), TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(ReminderWorker.KEY_REMINDER_TYPE to type.name))
+            .build()
+        // UPDATE: nếu đã có lịch thì cập nhật theo giờ mới, không tạo thêm lịch thứ hai
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(type.workName, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     // Huỷ mọi lần nhắc (khi đăng xuất)

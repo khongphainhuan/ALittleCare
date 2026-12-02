@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ luôn tự hiện màn chờ của hệ thống trước khi app vẽ.
+         Cho nó cùng màu xanh với màn Splash của app để hai màn nối liền, không bị chớp trắng. -->
+    <style name="Theme.ALittleCare" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+    </style>
+</resources>

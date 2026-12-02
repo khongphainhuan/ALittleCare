@@ -7,24 +7,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,12 +49,14 @@ import com.nhuanmai.alittlecare.model.CheckInStatus
 import com.nhuanmai.alittlecare.model.Connection
 import com.nhuanmai.alittlecare.model.ConnectionStatus
 import com.nhuanmai.alittlecare.model.LastCheckIn
+import com.nhuanmai.alittlecare.ui.badgeText
 import com.nhuanmai.alittlecare.ui.components.PersonAvatar
 import com.nhuanmai.alittlecare.ui.components.PrimaryButton
 import com.nhuanmai.alittlecare.ui.components.SecondaryButton
 import com.nhuanmai.alittlecare.ui.components.SkeletonBox
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
 import com.nhuanmai.alittlecare.ui.theme.Danger
+import com.nhuanmai.alittlecare.ui.theme.Success
 import com.nhuanmai.alittlecare.ui.theme.TextSecondary
 import com.nhuanmai.alittlecare.ui.theme.Warning
 import java.time.LocalDate
@@ -70,10 +76,18 @@ private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:
 fun RelativesRoute(
     onInviteClick: () -> Unit,
     onEnterCodeClick: () -> Unit,
+    onChatsClick: () -> Unit,
+    onPersonClick: (uid: String) -> Unit,
     viewModel: RelativesViewModel = viewModel(),
 ) {
     // Mỗi lần mở tab (kể cả khi quay lại từ màn Nhập mã) thì tải lại để thấy lời mời mới
     LaunchedEffect(Unit) { viewModel.loadConnections() }
+
+    // Chấm "tin mới" trên biểu tượng trò chuyện: chỉ lắng nghe khi đang ở tab này
+    DisposableEffect(Unit) {
+        viewModel.startListeningChats()
+        onDispose { viewModel.stopListeningChats() }
+    }
 
     val state = viewModel.uiState
     RelativesScreen(
@@ -83,6 +97,8 @@ fun RelativesRoute(
         onRemoveClick = viewModel::askRemove,
         onInviteClick = onInviteClick,
         onEnterCodeClick = onEnterCodeClick,
+        onChatsClick = onChatsClick,
+        onPersonClick = { connection -> onPersonClick(connection.uid) },
         onRetryClick = viewModel::loadConnections,
     )
 
@@ -116,6 +132,8 @@ fun RelativesScreen(
     onRemoveClick: (Connection) -> Unit,
     onInviteClick: () -> Unit,
     onEnterCodeClick: () -> Unit,
+    onChatsClick: () -> Unit,
+    onPersonClick: (Connection) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,11 +148,34 @@ fun RelativesScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = stringResource(R.string.relatives_title),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        // Tiêu đề, bên phải là biểu tượng trò chuyện (giống Locket); có tin mới thì hiện chấm đỏ
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.relatives_title),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            // Biểu tượng trò chuyện trong vòng tròn xanh nhạt (giống nút Gọi ở màn Trò chuyện)
+            IconButton(
+                onClick = onChatsClick,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (state.totalUnread > 0) Badge { Text(text = badgeText(state.totalUnread)) }
+                    },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chat),
+                        contentDescription = stringResource(R.string.chat_list_title),
+                    )
+                }
+            }
+        }
 
         // Lỗi khi thao tác (đồng ý, từ chối...) hiện ngay dưới tiêu đề, danh sách vẫn giữ nguyên
         if (connections != null) {
@@ -198,6 +239,8 @@ fun RelativesScreen(
                                 connection = connection,
                                 today = today,
                                 isBusy = state.busyUid == connection.uid,
+                                unreadCount = state.unreadCounts[connection.uid] ?: 0,
+                                onClick = { onPersonClick(connection) },
                                 // Lời mời đã gửi thì huỷ luôn; người đã kết nối thì hỏi lại trước
                                 onRemoveClick = {
                                     if (connection.status == ConnectionStatus.SENT) {
@@ -276,6 +319,8 @@ private fun PersonRow(
     connection: Connection,
     today: LocalDate,
     isBusy: Boolean,
+    unreadCount: Int,
+    onClick: () -> Unit,
     onRemoveClick: () -> Unit,
 ) {
     val isPending = connection.status == ConnectionStatus.SENT
@@ -284,6 +329,7 @@ private fun PersonRow(
 
     CardRow(
         borderColor = if (!isPending && checkInStatus == CheckInStatus.MISSED) color else MaterialTheme.colorScheme.outline,
+        onClick = if (isPending) null else onClick, // người đã theo dõi nhau: chạm để mở trò chuyện
     ) {
         PersonAvatar(
             name = displayName(connection),
@@ -304,18 +350,21 @@ private fun PersonRow(
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                 )
             } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
-                    Text(
-                        text = statusText(connection, checkInStatus, today),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = color,
-                    )
-                }
+                // Viên thuốc màu: chữ đậm trên nền cùng màu pha nhạt (giống widget)
+                Text(
+                    text = statusText(connection, checkInStatus, today),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = color,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = TINT_ALPHA))
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
             }
+        }
+        // Số tin nhắn chưa đọc từ người này: số đỏ cuối dòng, quá 9 thì hiện "!"
+        if (unreadCount > 0) {
+            UnreadBadge(count = unreadCount)
         }
         IconButton(onClick = onRemoveClick, enabled = !isBusy) {
             Icon(
@@ -326,6 +375,25 @@ private fun PersonRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+// Huy hiệu đỏ tròn có số tin chưa đọc (dùng chung với danh sách trò chuyện)
+@Composable
+internal fun UnreadBadge(count: Int) {
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.error)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = badgeText(count),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onError,
+        )
     }
 }
 
@@ -345,12 +413,17 @@ private fun NameText(connection: Connection) {
 // Khung thẻ trắng bo góc dùng chung cho các dòng.
 // content thuộc RowScope để các phần bên trong dùng được Modifier.weight
 @Composable
-private fun CardRow(borderColor: Color, content: @Composable RowScope.() -> Unit) {
+private fun CardRow(
+    borderColor: Color,
+    onClick: (() -> Unit)? = null,
+    content: @Composable RowScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(MaterialTheme.colorScheme.surface)
             .border(width = 1.dp, color = borderColor, shape = shape)
             .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
@@ -378,20 +451,20 @@ private fun PillButton(text: String, isFilled: Boolean, enabled: Boolean, onClic
 }
 
 @Composable
-private fun displayName(connection: Connection): String =
+internal fun displayName(connection: Connection): String =
     connection.name.ifBlank { stringResource(R.string.relative_default_name) }
 
-// Màu theo tình trạng: xanh = ổn, vàng = hôm nay chưa xác nhận, đỏ = đã bỏ lỡ, xám = chưa có dữ liệu
-@Composable
-private fun statusColor(status: CheckInStatus): Color = when (status) {
-    CheckInStatus.OK -> MaterialTheme.colorScheme.primary
+// Màu theo tình trạng (kiểu đèn giao thông, giống widget):
+// xanh lá = ổn, vàng = hôm nay chưa xác nhận, đỏ = đã bỏ lỡ, xám = chưa có dữ liệu
+internal fun statusColor(status: CheckInStatus): Color = when (status) {
+    CheckInStatus.OK -> Success
     CheckInStatus.PENDING -> Warning
     CheckInStatus.MISSED -> Danger
     CheckInStatus.NO_DATA -> TextSecondary
 }
 
 @Composable
-private fun statusText(connection: Connection, status: CheckInStatus, today: LocalDate): String =
+internal fun statusText(connection: Connection, status: CheckInStatus, today: LocalDate): String =
     when (status) {
         CheckInStatus.OK -> {
             val time = connection.lastCheckIn?.time
@@ -433,6 +506,8 @@ private fun RelativesScreenPreview() {
             onRemoveClick = {},
             onInviteClick = {},
             onEnterCodeClick = {},
+            onChatsClick = {},
+            onPersonClick = {},
             onRetryClick = {},
         )
     }

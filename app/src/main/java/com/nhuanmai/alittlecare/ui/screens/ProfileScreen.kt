@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,6 +75,7 @@ fun ProfileRoute(
         onBackClick = onBackClick,
         onCameraClick = viewModel::openPhotoSheet,
         onEditNameClick = viewModel::startEditName,
+        onEditPhoneClick = viewModel::startEditPhone,
         onRetryClick = viewModel::loadProfile,
     )
 
@@ -93,6 +96,49 @@ fun ProfileRoute(
                 onRemovePhoto = viewModel::removePhoto,
             )
         }
+    }
+
+    // Hộp thoại số điện thoại (bàn phím số)
+    state.phoneDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = viewModel::cancelEditPhone,
+            title = { Text(text = stringResource(R.string.profile_phone_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.profile_phone_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = viewModel::onPhoneDraftChange,
+                        singleLine = true,
+                        placeholder = { Text(text = stringResource(R.string.profile_phone_placeholder)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    state.errorMessageRes?.let { messageRes ->
+                        Text(
+                            text = stringResource(messageRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::savePhone, enabled = !state.isSavingPhone) {
+                    Text(text = stringResource(R.string.profile_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelEditPhone) {
+                    Text(text = stringResource(R.string.profile_cancel))
+                }
+            },
+        )
     }
 
     // Hộp thoại đổi tên
@@ -135,13 +181,14 @@ fun ProfileRoute(
     }
 }
 
-// Màn Hồ sơ: ảnh đại diện có nút camera, tên có nút bút để đổi, email chỉ xem
+// Màn Hồ sơ: ảnh đại diện có nút camera, tên và số điện thoại có nút bút để đổi, email chỉ xem
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
     onBackClick: () -> Unit,
     onCameraClick: () -> Unit,
     onEditNameClick: () -> Unit,
+    onEditPhoneClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -215,9 +262,27 @@ fun ProfileScreen(
                     }
                 }
                 FieldCard(label = stringResource(R.string.profile_email_label), value = profile.email)
+                FieldCard(
+                    label = stringResource(R.string.profile_phone_label),
+                    value = profile.phone ?: stringResource(R.string.profile_phone_empty),
+                    isPlaceholder = profile.phone == null,
+                ) {
+                    IconButton(onClick = onEditPhoneClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_edit),
+                            contentDescription = stringResource(R.string.profile_phone_title),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.profile_phone_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
-                // Lỗi khi lưu ảnh (lỗi đổi tên đã hiện trong hộp thoại)
-                if (state.nameDraft == null) {
+                // Lỗi khi lưu ảnh (lỗi đổi tên, đổi số đã hiện trong hộp thoại)
+                if (state.nameDraft == null && state.phoneDraft == null) {
                     state.errorMessageRes?.let { messageRes ->
                         Text(
                             text = stringResource(messageRes),
@@ -283,6 +348,7 @@ private fun AvatarWithCamera(
 private fun FieldCard(
     label: String,
     value: String,
+    isPlaceholder: Boolean = false, // true = chưa có giá trị, chữ màu nhạt
     trailing: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -305,7 +371,7 @@ private fun FieldCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = if (isPlaceholder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
             trailing()
@@ -388,6 +454,7 @@ private fun ProfileScreenPreview() {
             onBackClick = {},
             onCameraClick = {},
             onEditNameClick = {},
+            onEditPhoneClick = {},
             onRetryClick = {},
         )
     }

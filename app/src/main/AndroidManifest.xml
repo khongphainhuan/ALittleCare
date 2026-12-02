@@ -17,7 +17,9 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.ALittleCare">
+            android:theme="@style/Theme.ALittleCare"
+            android:windowSoftInputMode="adjustResize">
+            <!-- adjustResize: bàn phím hiện lên thì màn hình co lại, ô nhập tin nhắn không bị che -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

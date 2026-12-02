@@ -11,6 +11,8 @@ private const val EVENT_REMINDER_SHOWN = "reminder_shown"
 private const val EVENT_FOLLOW_REQUEST = "follow_request_sent"
 private const val EVENT_FOLLOW_ACCEPTED = "follow_request_accepted"
 private const val EVENT_MISSED_ALERT_SHOWN = "missed_alert_shown"
+private const val EVENT_MESSAGE_SENT = "message_sent"
+private const val EVENT_CALL_RELATIVE = "call_relative"
 private const val PARAM_STREAK_DAYS = "streak_days"
 private const val PARAM_REMINDER_TYPE = "reminder_type"
 private const val PARAM_HAS_LABEL = "has_label"
@@ -54,5 +56,13 @@ object AnalyticsLogger {
         Firebase.analytics.logEvent(EVENT_MISSED_ALERT_SHOWN) {
             param(PARAM_MISSED_DAYS, missedDays.toLong())
         }
+    }
+
+    fun logMessageSent() {
+        Firebase.analytics.logEvent(EVENT_MESSAGE_SENT) {}
+    }
+
+    fun logCallRelative() {
+        Firebase.analytics.logEvent(EVENT_CALL_RELATIVE) {}
     }
 }

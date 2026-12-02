@@ -18,30 +18,43 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.data.AuthRepository
+import com.nhuanmai.alittlecare.data.OnboardingPreferences
+import com.nhuanmai.alittlecare.reminder.ReminderNotifier
 import com.nhuanmai.alittlecare.ui.screens.AccountRoute
+import com.nhuanmai.alittlecare.ui.screens.ChatListRoute
+import com.nhuanmai.alittlecare.ui.screens.ChatRoute
+import com.nhuanmai.alittlecare.ui.screens.CheckInSuccessScreen
 import com.nhuanmai.alittlecare.ui.screens.FollowRoute
 import com.nhuanmai.alittlecare.ui.screens.HistoryRoute
 import com.nhuanmai.alittlecare.ui.screens.HomeRoute
+import com.nhuanmai.alittlecare.ui.screens.IntroRoute
 import com.nhuanmai.alittlecare.ui.screens.InviteRoute
 import com.nhuanmai.alittlecare.ui.screens.LoginRoute
+import com.nhuanmai.alittlecare.ui.screens.NotificationPermissionRoute
 import com.nhuanmai.alittlecare.ui.screens.ProfileRoute
 import com.nhuanmai.alittlecare.ui.screens.RelativesRoute
+import com.nhuanmai.alittlecare.ui.screens.SplashRoute
 
 // Tên các màn hình trong app
 object Routes {
+    const val SPLASH = "splash"
+    const val INTRO = "intro"
     const val LOGIN = "login"
+    const val NOTIFICATION_PERMISSION = "notification_permission"
     const val HOME = "home"
     const val HISTORY = "history"
     const val RELATIVES = "relatives"
@@ -49,6 +62,20 @@ object Routes {
     const val PROFILE = "profile"
     const val INVITE = "invite"
     const val FOLLOW = "follow"
+    const val CHATS = "chats"
+
+    // Màn Trò chuyện nhận uid người thân qua đường dẫn: chat/abc123
+    const val ARG_UID = "uid"
+    const val CHAT = "chat/{$ARG_UID}"
+
+    fun chat(uid: String) = "chat/$uid"
+
+    // Màn Thành công nhận 2 số từ Trang chủ qua đường dẫn: check_in_success/13/3
+    const val ARG_STREAK = "streak"
+    const val ARG_RELATIVES = "relatives"
+    const val CHECK_IN_SUCCESS = "check_in_success/{$ARG_STREAK}/{$ARG_RELATIVES}"
+
+    fun checkInSuccess(streakDays: Int, relativeCount: Int) = "check_in_success/$streakDays/$relativeCount"
 }
 
 // Huy hiệu hiện số tối đa đến 9
@@ -69,11 +96,7 @@ private enum class BottomTab(
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-
-    // Chọn màn mở đầu một lần duy nhất: đã đăng nhập thì vào thẳng Trang chủ
-    val startDestination = remember {
-        if (AuthRepository().currentUser != null) Routes.HOME else Routes.LOGIN
-    }
+    val context = LocalContext.current
 
     // Chỉ hiện thanh điều hướng dưới ở 4 màn chính
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -89,23 +112,81 @@ fun AppNavigation() {
     Column(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = startDestination,
+            startDestination = Routes.SPLASH, // luôn mở bằng Splash, Splash xong mới chọn màn tiếp theo
             modifier = Modifier
                 .weight(1f)
                 // Thanh điều hướng dưới đã chừa chỗ cho thanh hệ thống, màn hình phía trên không cần chừa nữa
                 .then(if (isTabScreen) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
         ) {
+            composable(Routes.SPLASH) {
+                SplashRoute(
+                    onFinished = {
+                        // Đã đăng nhập → Trang chủ; lần đầu mở app → Giới thiệu; còn lại → Đăng nhập
+                        val next = when {
+                            AuthRepository().currentUser != null -> Routes.HOME
+                            !OnboardingPreferences.hasSeenIntro(context) -> Routes.INTRO
+                            else -> Routes.LOGIN
+                        }
+                        navController.navigate(next) {
+                            popUpTo(Routes.SPLASH) { inclusive = true } // bấm Back không quay lại Splash
+                        }
+                    },
+                )
+            }
+            composable(Routes.INTRO) {
+                IntroRoute(
+                    onFinished = {
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(Routes.INTRO) { inclusive = true }
+                        }
+                    },
+                )
+            }
             composable(Routes.LOGIN) {
                 LoginRoute(
                     onSignedIn = {
-                        navController.navigate(Routes.HOME) {
+                        // Chưa có quyền thông báo (Android 13+) thì giải thích ở màn 08 trước khi xin
+                        val next = if (ReminderNotifier.hasNotificationPermission(context)) {
+                            Routes.HOME
+                        } else {
+                            Routes.NOTIFICATION_PERMISSION
+                        }
+                        navController.navigate(next) {
                             popUpTo(Routes.LOGIN) { inclusive = true } // bỏ màn Đăng nhập khỏi chồng
                         }
                     },
                 )
             }
+            composable(Routes.NOTIFICATION_PERMISSION) {
+                NotificationPermissionRoute(
+                    onDone = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.NOTIFICATION_PERMISSION) { inclusive = true }
+                        }
+                    },
+                )
+            }
             composable(Routes.HOME) {
-                HomeRoute(onRelativesClick = { navController.navigateToTab(Routes.RELATIVES) })
+                HomeRoute(
+                    onRelativesClick = { navController.navigateToTab(Routes.RELATIVES) },
+                    onCheckedIn = { streakDays, relativeCount ->
+                        navController.navigate(Routes.checkInSuccess(streakDays, relativeCount))
+                    },
+                )
+            }
+            composable(
+                route = Routes.CHECK_IN_SUCCESS,
+                arguments = listOf(
+                    navArgument(Routes.ARG_STREAK) { type = NavType.IntType },
+                    navArgument(Routes.ARG_RELATIVES) { type = NavType.IntType },
+                ),
+            ) { entry ->
+                val args = entry.arguments
+                CheckInSuccessScreen(
+                    streakDays = args?.getInt(Routes.ARG_STREAK) ?: 0,
+                    relativeCount = args?.getInt(Routes.ARG_RELATIVES) ?: 0,
+                    onHomeClick = { navController.popBackStack() },
+                )
             }
             composable(Routes.HISTORY) {
                 HistoryRoute()
@@ -114,7 +195,22 @@ fun AppNavigation() {
                 RelativesRoute(
                     onInviteClick = { navController.navigate(Routes.INVITE) },
                     onEnterCodeClick = { navController.navigate(Routes.FOLLOW) },
+                    onChatsClick = { navController.navigate(Routes.CHATS) },
+                    onPersonClick = { uid -> navController.navigate(Routes.chat(uid)) },
                 )
+            }
+            composable(Routes.CHATS) {
+                ChatListRoute(
+                    onBackClick = { navController.popBackStack() },
+                    onChatClick = { uid -> navController.navigate(Routes.chat(uid)) },
+                )
+            }
+            composable(
+                route = Routes.CHAT,
+                arguments = listOf(navArgument(Routes.ARG_UID) { type = NavType.StringType }),
+            ) {
+                // ChatViewModel tự đọc uid từ đường dẫn (SavedStateHandle)
+                ChatRoute(onBackClick = { navController.popBackStack() })
             }
             composable(Routes.ACCOUNT) {
                 AccountRoute(
@@ -199,5 +295,6 @@ private fun BottomBar(
 }
 
 // Từ 1 đến 9 thì hiện số, nhiều hơn thì hiện "!" cho gọn
-private fun badgeText(count: Int): String =
+// Chữ trên huy hiệu đỏ: 1–9 hiện số, quá 9 hiện "!" (dùng chung cho lời mời và tin nhắn)
+internal fun badgeText(count: Int): String =
     if (count > MAX_BADGE_NUMBER) "!" else count.toString()
