@@ -1,0 +1,270 @@
+<resources>
+    <!-- Bản tiếng Anh. Tên app, tên ngôn ngữ giữ nguyên trong res/values (translatable="false") -->
+
+    <!-- 05 · Sign in -->
+    <string name="login_title">Welcome to A Little Care</string>
+    <string name="login_subtitle">Sign in to save your settings and connect with your loved ones.</string>
+    <string name="login_google_button">Continue with Google</string>
+    <string name="login_terms">By continuing, you agree to the Terms of Use and Privacy Policy.</string>
+    <string name="login_error_no_account">No Google account on this device. Add one in Settings and try again.</string>
+    <string name="login_error_network">No internet connection. Check your network and try again.</string>
+    <string name="login_error_generic">Sign-in didn\'t work. Please try again.</string>
+
+    <!-- 09 · Home -->
+    <string name="home_greeting_morning">Good morning,</string>
+    <string name="home_greeting_afternoon">Good afternoon,</string>
+    <string name="home_greeting_evening">Good evening,</string>
+    <string name="home_default_name">friend</string>
+    <string name="home_question">Are you okay today?</string>
+    <string name="home_check_in_button">I\'m okay</string>
+    <string name="home_checked_in_button">Confirmed</string>
+    <string name="home_reminder_info">Reminder at %1$s · Confirm before midnight</string>
+    <string name="home_checked_in_info">Confirmed at %1$s · See you tomorrow</string>
+    <string name="home_streak_label">day streak</string>
+    <string name="home_relatives_label">loved ones following</string>
+    <string name="home_check_in_pending">Saved on this device. It will be sent once you\'re online.</string>
+    <string name="home_error_load">Couldn\'t load your data. Check your network and try again.</string>
+    <string name="home_error_check_in">Couldn\'t save that. Please try again.</string>
+    <string name="home_retry">Try again</string>
+    <string name="home_sign_out">Sign out</string>
+    <string name="home_date_pattern">EEEE, MMMM d</string>
+
+    <!-- Common -->
+    <string name="common_back">Back</string>
+
+    <!-- 07 · Invite -->
+    <string name="invite_title">Invite a loved one</string>
+    <string name="invite_description">Send this code to your parents or a close friend. They install A Little Care and enter the code to follow you.</string>
+    <string name="invite_code_label">Your invite code</string>
+    <string name="invite_expires_at">Valid until %1$s</string>
+    <string name="invite_share_button">Share</string>
+    <string name="invite_copy_button">Copy code</string>
+    <string name="invite_copied">Code copied</string>
+    <string name="invite_error_load">Couldn\'t get your invite code. Check your network and try again.</string>
+    <string name="invite_share_message">I use A Little Care to say \"I\'m okay\" every day. Install the app and enter code %1$s to follow me.</string>
+
+    <!-- 16 · Enter invite code -->
+    <string name="follow_title">Follow a loved one</string>
+    <string name="follow_description">Enter the 6-character invite code your loved one sent you.</string>
+    <string name="follow_owner_subtitle">Wants you to follow their daily check-ins</string>
+    <string name="follow_button">Send request</string>
+    <string name="follow_error_invalid">This code is wrong or has expired. Check it or ask for a new one.</string>
+    <string name="follow_error_own_code">This is your own code. Enter the code your loved one sent you.</string>
+    <string name="follow_label_question">How are you related? (optional)</string>
+    <string name="follow_label_hint">e.g. Mom, brother, best friend…</string>
+    <string name="follow_error_already">You\'ve already sent a request to or follow this person.</string>
+    <string name="follow_error_network">Couldn\'t check the code. Check your network and try again.</string>
+    <string name="follow_error_submit">Couldn\'t send the request. Please try again.</string>
+    <string name="relative_default_name">Loved one</string>
+
+    <!-- Loved one status -->
+    <string name="following_status_ok_at">Okay · %1$s</string>
+    <string name="following_status_ok">Okay today</string>
+    <string name="following_status_pending">Not confirmed yet today</string>
+    <string name="following_status_missed_one">No word since yesterday</string>
+    <string name="following_status_missed_many">No word for %1$d days</string>
+    <string name="following_status_no_data">Never checked in</string>
+
+    <!-- Missed check-in alerts -->
+    <string name="alert_channel_name">Loved one alerts</string>
+    <string name="alert_channel_description">Alerts when someone you follow hasn\'t said \"I\'m okay\"</string>
+    <string name="alert_missed_title">No word from %1$s</string>
+    <string name="alert_missed_one_text">%1$s didn\'t check in yesterday. Give them a quick call.</string>
+    <string name="alert_missed_many_text">%1$s hasn\'t checked in for %2$d days. Contact them now or ask someone nearby to check on them.</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_relatives">Loved ones</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- 12 · History -->
+    <string name="history_title">Check-in history</string>
+    <string name="history_month_title">%1$d/%2$d</string>
+    <string name="history_previous_month">Previous month</string>
+    <string name="history_next_month">Next month</string>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="history_legend_checked">Checked in</string>
+    <string name="history_legend_today">Today</string>
+    <string name="history_legend_missed">Missed</string>
+    <string name="history_summary_days">%1$d/%2$d days</string>
+    <string name="history_summary_perfect">You haven\'t missed a day this month</string>
+    <string name="history_summary_missed">You missed %1$d days this month</string>
+    <string name="history_summary_no_data">No days to confirm this month yet</string>
+    <string name="history_error_load">Couldn\'t load your history. Check your network and try again.</string>
+
+    <!-- Loved ones tab -->
+    <string name="relatives_title">Loved ones</string>
+    <string name="relatives_empty">Your list is empty. Send an invite to your loved ones.</string>
+    <string name="relatives_invite_button">Invite a loved one</string>
+    <string name="relatives_enter_code_button">Enter invite code</string>
+    <string name="relatives_section_requests">Follow requests</string>
+    <string name="relatives_section_people">Your loved ones</string>
+    <string name="relatives_request_subtitle">Wants to follow you</string>
+    <string name="relatives_accept">Accept</string>
+    <string name="relatives_decline">Decline</string>
+    <string name="relatives_status_pending">Pending</string>
+    <string name="relatives_cancel_request">Cancel request</string>
+    <string name="relatives_remove_title">Unfollow %1$s?</string>
+    <string name="relatives_remove_text">You won\'t see each other\'s daily status anymore or get alerts when one of you misses a day.</string>
+    <string name="relatives_remove_confirm">Unfollow</string>
+    <string name="relatives_remove_cancel">No</string>
+    <string name="relatives_error_action">That didn\'t work. Check your network and try again.</string>
+    <string name="relatives_error_load">Couldn\'t load the list. Check your network and try again.</string>
+
+    <!-- Settings tab -->
+    <string name="account_title">Settings</string>
+    <string name="account_reminder_label">Daily reminders</string>
+    <string name="account_reminder_deadline">Tap to change · Confirm before midnight</string>
+    <string name="account_reminder_morning">Morning reminder</string>
+    <string name="account_reminder_morning_hint">Reminds you to check in every day</string>
+    <string name="account_reminder_evening">Evening reminder</string>
+    <string name="account_reminder_evening_hint">Last reminder, the widget turns red</string>
+    <string name="account_reminder_save">Save</string>
+    <string name="account_reminder_error_order">The morning reminder must be earlier than the evening one.</string>
+    <string name="account_language_title">Language</string>
+    <string name="account_language_current">English</string>
+
+    <!-- 15 · Widget -->
+    <string name="widget_description">Tap \"I\'m okay\" right from your home screen</string>
+    <string name="widget_title_signed_out">Sign in to get started</string>
+    <string name="widget_title_pending">Are you okay today?</string>
+    <string name="widget_title_late">The day is almost over!</string>
+    <string name="widget_subtitle_late">%1$d hours left to say you\'re okay</string>
+    <string name="widget_title_checked_in">You\'re okay today</string>
+    <string name="widget_subtitle_checked_in">At %1$s today</string>
+    <string name="widget_relatives_title">Loved ones</string>
+    <string name="widget_relatives_empty">No loved ones yet. Invite them from the app.</string>
+    <string name="widget_relatives_error">Couldn\'t load your loved ones</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_name_label">Name</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_edit_name_title">Change name</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_cancel">Cancel</string>
+    <string name="profile_change_photo">Change profile photo</string>
+    <string name="profile_photo_sheet_title">Profile photo</string>
+    <string name="profile_photo_sheet_text">Add a photo so your loved ones recognize you easily.</string>
+    <string name="profile_photo_library">Choose from gallery</string>
+    <string name="profile_photo_google">Use Google account photo</string>
+    <string name="profile_photo_remove">Remove photo</string>
+    <string name="profile_error_load">Couldn\'t load your profile. Check your network and try again.</string>
+    <string name="profile_error_photo">Couldn\'t save the photo. Try again or pick another one.</string>
+    <string name="profile_error_name">Couldn\'t change your name. Check your network and try again.</string>
+    <string name="profile_phone_label">Phone number</string>
+    <string name="profile_phone_empty">Not added</string>
+    <string name="profile_phone_title">Phone number</string>
+    <string name="profile_phone_hint">Only loved ones you follow each other with can see it, so they can call you when needed.</string>
+    <string name="profile_phone_placeholder">e.g. 0901 234 567</string>
+    <string name="profile_error_phone_invalid">That phone number isn\'t valid. Enter 8–15 digits, optionally starting with +.</string>
+    <string name="profile_error_phone">Couldn\'t save your phone number. Check your network and try again.</string>
+
+    <!-- Daily reminders -->
+    <string name="reminder_channel_name">Daily check-in reminders</string>
+    <string name="reminder_channel_description">Reminds you to tap \"I\'m okay\" every day</string>
+    <string name="reminder_morning_title">Good morning!</string>
+    <string name="reminder_morning_text">Are you okay today? Tap to confirm.</string>
+    <string name="reminder_evening_title">The day is almost over</string>
+    <string name="reminder_evening_text">You haven\'t checked in today. Tap to say \"I\'m okay\".</string>
+
+    <!-- Announcements (Cloud Messaging) -->
+    <string name="announcement_channel_name">News from A Little Care</string>
+    <string name="announcement_channel_description">Tips, updates and general announcements</string>
+
+    <!-- 01 · Splash -->
+    <string name="splash_tagline">Are you okay today?</string>
+    <string name="splash_in_development">Beta version · This app is still in development</string>
+
+    <!-- 02–04 · Intro -->
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_start">Get started</string>
+    <string name="intro1_title">Living alone, but never alone</string>
+    <string name="intro1_body">One tap a day lets your loved ones know you\'re okay. If something ever happens, someone will always know and come to help.</string>
+    <string name="intro2_title">How does it work?</string>
+    <string name="intro2_body">Three simple steps keep you safe every day</string>
+    <string name="intro2_step1_title">Tap “I\'m okay” every day</string>
+    <string name="intro2_step1_body">Right in the app or from the home screen widget.</string>
+    <string name="intro2_step2_title">Forgot? We\'ll remind you</string>
+    <string name="intro2_step2_body">A reminder pops up when the day is almost over and you haven\'t checked in.</string>
+    <string name="intro2_step3_title">Silent for too long?</string>
+    <string name="intro2_step3_body">Your loved ones are alerted so they can reach you right away.</string>
+    <string name="intro3_title">Stay connected with loved ones</string>
+    <string name="intro3_body">Invite your parents or close friends to follow you. They feel at ease seeing you\'re okay, and get alerted as soon as you need help.</string>
+    <string name="intro3_person1">Mom</string>
+    <string name="intro3_person2">Dad</string>
+    <string name="intro3_person3">Lan</string>
+
+    <!-- 08 · Notification permission -->
+    <string name="permission_title">Don\'t miss a reminder</string>
+    <string name="permission_body">A Little Care needs notification permission to remind you to check in on time. It\'s the most important feature of the app.</string>
+    <string name="permission_allow">Allow notifications</string>
+    <string name="permission_later">Later</string>
+
+    <!-- 10 · Check-in success -->
+    <string name="success_title">Everyone knows you\'re okay!</string>
+    <string name="success_title_alone">Today\'s check-in is saved!</string>
+    <string name="success_relatives">%d loved ones will see you\'re okay today.</string>
+    <string name="success_no_relatives">Invite your loved ones so they can stop worrying about you.</string>
+    <string name="success_streak">%d-day streak</string>
+    <string name="success_streak_hint">Keep the streak going!</string>
+    <string name="success_home">Back to home</string>
+
+    <!-- Chat -->
+    <string name="chat_list_title">Chats</string>
+    <string name="chat_list_empty">No loved ones yet. Invite them first, then send a message to check in on them.</string>
+    <string name="chat_list_no_message">Send your first message</string>
+    <string name="chat_list_from_me">You: %1$s</string>
+    <string name="chat_list_error_load">Couldn\'t load your chats.</string>
+    <string name="chat_input_placeholder">Send a caring message…</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_call">Call</string>
+    <string name="chat_no_phone">This person hasn\'t added a phone number</string>
+    <string name="chat_no_dialer">This device can\'t make calls</string>
+    <string name="chat_empty">No messages with %1$s yet. Send them a quick hello:</string>
+    <string name="chat_suggestion_1">Are you okay today?</string>
+    <string name="chat_suggestion_2">Remember to eat well!</string>
+    <string name="chat_suggestion_3">Call me when you\'re free</string>
+    <string name="chat_error_load">Couldn\'t open the chat. Check your network and try again.</string>
+    <string name="chat_error_send">Couldn\'t send the message. Please try again.</string>
+    <string name="chat_error_not_connected">You need to follow each other to chat.</string>
+
+    <!-- Widget: Settings card and Home tip -->
+    <string name="account_widget_title">Home screen widget</string>
+    <string name="account_widget_text">Tap “I\'m okay” right from your home screen and see if your loved ones are okay, without opening the app.</string>
+    <string name="account_widget_add">Add to home screen</string>
+    <string name="account_widget_added">✓ Widget is on your home screen</string>
+    <string name="widget_manual_hint">Long-press an empty spot on your home screen → Widgets → Little Care, then drag it out.</string>
+    <string name="widget_tip_title">A little tip</string>
+    <string name="widget_tip_text">Add the widget to your home screen to tap “I\'m okay” in one touch and see if your loved ones are okay.</string>
+    <string name="widget_tip_add">Add widget</string>
+    <string name="widget_tip_ok">Got it</string>
+    <string name="widget_tip_close">Close tip</string>
+
+    <!-- Language -->
+    <string name="language_change">Change language</string>
+
+    <!-- Encouragements on Home after checking in (picked at random) -->
+    <string-array name="home_encouragements">
+        <item>If today was rough, give your loved ones a call.</item>
+        <item>How long has it been since you called your family?</item>
+        <item>Hoping tomorrow will be even better.</item>
+        <item>May life always bring you good things.</item>
+        <item>You\'re doing great. Take a little rest.</item>
+        <item>It\'s okay not to be okay today. Tomorrow is a new day.</item>
+        <item>Remember to eat well and get enough sleep.</item>
+        <item>Someone is always thinking of you, even from far away.</item>
+        <item>A short call can make someone\'s whole day.</item>
+        <item>You\'re not alone. Someone is always by your side.</item>
+        <item>Treat yourself to something small today.</item>
+        <item>Every peaceful day is worth cherishing.</item>
+    </string-array>
+</resources>

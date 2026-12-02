@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.ALittleCare" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Theme AppCompat vì MainActivity là AppCompatActivity (cần để đổi ngôn ngữ trong app) -->
+    <style name="Theme.ALittleCare" parent="Theme.AppCompat.Light.NoActionBar" />
 </resources>

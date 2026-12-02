@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -23,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,18 +36,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.model.Profile
 import com.nhuanmai.alittlecare.reminder.ReminderType
+import com.nhuanmai.alittlecare.ui.components.LanguageButton
 import com.nhuanmai.alittlecare.ui.components.PersonAvatar
 import com.nhuanmai.alittlecare.ui.components.SecondaryButton
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
+import com.nhuanmai.alittlecare.ui.theme.Success
+import com.nhuanmai.alittlecare.widget.WidgetPinner
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -69,8 +79,22 @@ fun AccountRoute(
         if (viewModel.isSignedOut) onSignedOut()
     }
 
+    // Đã có widget chưa: kiểm tra lại mỗi khi quay về app (sau hộp thoại ghim widget của hệ thống)
+    var isWidgetAdded by remember { mutableStateOf(WidgetPinner.isAdded(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) isWidgetAdded = WidgetPinner.isAdded(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     AccountScreen(
         profile = viewModel.profile,
+        isWidgetAdded = isWidgetAdded,
+        canPinWidget = remember { WidgetPinner.canPin(context) },
+        onAddWidgetClick = { WidgetPinner.requestPin(context) },
         reminderTimes = viewModel.reminderTimes,
         reminderErrorRes = viewModel.reminderErrorRes,
         onReminderTimeChange = { type, time -> viewModel.setReminderTime(context, type, time) },
@@ -84,6 +108,9 @@ fun AccountRoute(
 @Composable
 fun AccountScreen(
     profile: Profile,
+    isWidgetAdded: Boolean,
+    canPinWidget: Boolean,
+    onAddWidgetClick: () -> Unit,
     reminderTimes: Map<ReminderType, LocalTime>,
     @StringRes reminderErrorRes: Int?,
     onReminderTimeChange: (ReminderType, LocalTime) -> Unit,
@@ -95,11 +122,13 @@ fun AccountScreen(
     // Loại giờ nhắc đang mở hộp chọn giờ; null = không mở
     var editingType by remember { mutableStateOf<ReminderType?>(null) }
 
+    // Nhiều thẻ nên cho cuộn được trên máy màn hình nhỏ
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -146,7 +175,28 @@ fun AccountScreen(
             )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        // Thẻ widget: chưa có thì nút thêm một chạm; đã có thì báo "đã có"
+        WidgetCard(isAdded = isWidgetAdded, canPin = canPinWidget, onAddClick = onAddWidgetClick)
+
+        // Thẻ ngôn ngữ: chạm nút quả địa cầu để chọn Tiếng Việt / English
+        CardRow {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.account_language_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    text = stringResource(R.string.account_language_current),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            LanguageButton()
+        }
+
+        // Cột cuộn được nên không dùng weight; chừa một khoảng rồi đặt nút Đăng xuất
+        Spacer(modifier = Modifier.height(8.dp))
 
         SecondaryButton(
             text = stringResource(R.string.home_sign_out),
@@ -165,6 +215,43 @@ fun AccountScreen(
             },
             onDismiss = { editingType = null },
         )
+    }
+}
+
+// Thẻ widget màn hình chính
+@Composable
+private fun WidgetCard(isAdded: Boolean, canPin: Boolean, onAddClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.account_widget_title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            text = stringResource(
+                when {
+                    isAdded -> R.string.account_widget_added
+                    canPin -> R.string.account_widget_text
+                    else -> R.string.widget_manual_hint
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isAdded) Success else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!isAdded && canPin) {
+            TextButton(onClick = onAddClick, modifier = Modifier.align(Alignment.End)) {
+                Text(text = stringResource(R.string.account_widget_add), fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -309,6 +396,9 @@ private fun AccountScreenPreview() {
     ALittleCareTheme {
         AccountScreen(
             profile = Profile(name = "Minh", email = "minh@example.com", photo = null),
+            isWidgetAdded = false,
+            canPinWidget = true,
+            onAddWidgetClick = {},
             reminderTimes = ReminderType.entries.associateWith { it.defaultTime },
             reminderErrorRes = null,
             onReminderTimeChange = { _, _ -> },

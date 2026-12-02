@@ -35,14 +35,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -58,16 +63,20 @@ import com.nhuanmai.alittlecare.model.CheckInSummary
 import com.nhuanmai.alittlecare.reminder.ReminderScheduler
 import com.nhuanmai.alittlecare.reminder.ReminderSettings
 import com.nhuanmai.alittlecare.reminder.ReminderType
+import com.nhuanmai.alittlecare.ui.components.LanguageButton
 import com.nhuanmai.alittlecare.ui.components.SkeletonBox
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
+import com.nhuanmai.alittlecare.ui.components.WidgetTipBubble
 import com.nhuanmai.alittlecare.widget.CheckInWidget
+import com.nhuanmai.alittlecare.widget.WidgetPinner
+import com.nhuanmai.alittlecare.widget.WidgetTip
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.random.Random
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // Mốc giờ đổi lời chào
 private const val MORNING_START_HOUR = 5
@@ -95,9 +104,14 @@ private const val BURST_ALPHA = 0.35f             // sóng lớn đậm hơn só
 private const val BOUNCE_SCALE = 1.08f            // nút nảy lên tới 108% rồi về 100%
 private const val BOUNCE_UP_MS = 150
 
+// Khung gợi ý thêm widget: chờ 1,5 giây sau khi vào Trang chủ rồi mới hiện, đặt dưới lời chào
+private const val WIDGET_TIP_DELAY_MS = 1_500L
+private val WIDGET_TIP_TOP_PADDING = 72.dp
+
+// Số ngẫu nhiên đủ lớn rồi lấy phần dư theo số câu động viên, để thêm hay bớt câu trong strings.xml không phải sửa code
+private const val ENCOURAGEMENT_POOL_SIZE = 1_000
+
 private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val DATE_FORMATTER: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("EEEE, d 'tháng' M", Locale.forLanguageTag("vi")) // "Thứ Sáu, 23 tháng 10"
 
 // Nối giao diện (HomeScreen) với logic (HomeViewModel)
 @Composable
@@ -132,14 +146,40 @@ fun HomeRoute(
         CheckInWidget().updateAll(context)
     }
 
-    HomeScreen(
-        displayName = viewModel.displayName,
-        state = state,
-        onCheckInClick = viewModel::checkIn,
-        onRetryClick = viewModel::loadSummary,
-        onRelativesClick = onRelativesClick,
-        morningReminderTime = ReminderSettings.timeOf(context, ReminderType.MORNING), // giờ người dùng đã chọn
-    )
+    // Lâu lâu (3 ngày một lần, khi chưa có widget) hiện khung chat gợi ý thêm widget, sau khi vào màn 1,5 giây
+    var showWidgetTip by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (WidgetTip.shouldShow(context)) {
+            delay(WIDGET_TIP_DELAY_MS)
+            WidgetTip.markShown(context)
+            showWidgetTip = true
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        HomeScreen(
+            displayName = viewModel.displayName,
+            state = state,
+            onCheckInClick = viewModel::checkIn,
+            onRetryClick = viewModel::loadSummary,
+            onRelativesClick = onRelativesClick,
+            morningReminderTime = ReminderSettings.timeOf(context, ReminderType.MORNING), // giờ người dùng đã chọn
+        )
+        // Khung gợi ý nổi phía trên, ngay dưới lời chào (chỗ trống giữa lời chào và câu hỏi)
+        WidgetTipBubble(
+            visible = showWidgetTip,
+            canPin = remember { WidgetPinner.canPin(context) },
+            onAddClick = {
+                WidgetPinner.requestPin(context)
+                showWidgetTip = false
+            },
+            onDismiss = { showWidgetTip = false },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .safeDrawingPadding()
+                .padding(start = 24.dp, end = 24.dp, top = WIDGET_TIP_TOP_PADDING),
+        )
+    }
 }
 
 // Màn 09 · Trang chủ (Figma node 2:60)
@@ -157,6 +197,10 @@ fun HomeScreen(
     val name = displayName.ifBlank { stringResource(R.string.home_default_name) }
     val today = remember { LocalDate.now() }
     val summary = state.summary
+    // Ngày theo ngôn ngữ đang chọn: "Thứ Sáu, 23 tháng 10" hoặc "Friday, October 23" (mẫu ngày nằm trong strings.xml)
+    val datePattern = stringResource(R.string.home_date_pattern)
+    val locale = LocalConfiguration.current.locales[0]
+    val formattedDate = remember(datePattern, locale) { today.format(DateTimeFormatter.ofPattern(datePattern, locale)) }
 
     Column(
         modifier = modifier
@@ -167,30 +211,47 @@ fun HomeScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Lời chào theo buổi + tên
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(greetingRes()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+        // Lời chào theo buổi + tên, góc phải là nút đổi ngôn ngữ
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(greetingRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+            LanguageButton()
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
+        // Chưa xác nhận: hỏi "Hôm nay bạn vẫn ổn chứ?".
+        // Đã xác nhận: thay bằng một câu động viên chọn ngẫu nhiên (đổi mỗi lần mở app, giữ nguyên khi xoay màn hình)
+        val isCheckedIn = summary?.checkedInTodayAt != null
+        val encouragements = stringArrayResource(R.array.home_encouragements)
+        val encouragementIndex = rememberSaveable { Random.nextInt(ENCOURAGEMENT_POOL_SIZE) }
         Text(
-            text = stringResource(R.string.home_question),
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            text = if (isCheckedIn) {
+                encouragements[encouragementIndex % encouragements.size]
+            } else {
+                stringResource(R.string.home_question)
+            },
+            // Câu động viên dài hơn nên chữ nhỏ hơn một chút
+            style = if (isCheckedIn) {
+                MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+            } else {
+                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+            },
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = today.format(DATE_FORMATTER),
+            text = formattedDate,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

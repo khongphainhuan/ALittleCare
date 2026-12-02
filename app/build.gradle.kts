@@ -76,4 +76,6 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.glance.appwidget)
+    // Đổi ngôn ngữ ngay trong app (AppCompatDelegate.setApplicationLocales), chạy được cả Android cũ
+    implementation(libs.androidx.appcompat)
 }

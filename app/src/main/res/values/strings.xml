@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">A Little Care</string>
+    <string name="app_name" translatable="false">A Little Care</string>
 
     <!-- Màn 05 · Đăng nhập -->
     <string name="login_title">Chào mừng đến với A\u00A0Little\u00A0Care</string>
@@ -129,7 +129,7 @@
     <string name="account_reminder_error_order">Giờ nhắc buổi sáng phải sớm hơn buổi tối.</string>
 
     <!-- Màn 15 · Widget -->
-    <string name="widget_name">Little Care</string>
+    <string name="widget_name" translatable="false">Little Care</string>
     <string name="widget_description">Bấm \"Tôi vẫn ổn\" ngay trên màn hình chính</string>
     <string name="widget_title_signed_out">Đăng nhập để bắt đầu</string>
     <string name="widget_title_pending">Hôm nay bạn vẫn ổn chứ?</string>
@@ -236,4 +236,41 @@
     <string name="chat_error_load">Không mở được cuộc trò chuyện. Kiểm tra mạng rồi thử lại nhé.</string>
     <string name="chat_error_send">Chưa gửi được tin nhắn. Thử lại nhé.</string>
     <string name="chat_error_not_connected">Hai bạn cần theo dõi nhau mới nhắn tin được.</string>
+
+    <!-- Widget: thẻ trong Cài đặt và khung gợi ý ở Trang chủ -->
+    <string name="account_widget_title">Widget màn hình chính</string>
+    <string name="account_widget_text">Bấm “Tôi vẫn ổn” ngay ngoài màn hình chính và xem người thân đã ổn chưa, không cần mở app.</string>
+    <string name="account_widget_add">Thêm vào màn hình chính</string>
+    <string name="account_widget_added">✓ Đã có widget trên màn hình chính</string>
+    <string name="widget_manual_hint">Giữ tay lên chỗ trống trên màn hình chính → Widget → Little Care, rồi kéo ra màn hình.</string>
+    <string name="widget_tip_title">Mẹo nhỏ cho bạn</string>
+    <string name="widget_tip_text">Bạn có thể thêm widget ra màn hình chính để bấm “Tôi vẫn ổn” chỉ với một chạm, và xem người thân đã ổn chưa.</string>
+    <string name="widget_tip_add">Thêm widget</string>
+    <string name="widget_tip_ok">Đã hiểu</string>
+    <string name="widget_tip_close">Đóng gợi ý</string>
+
+    <!-- Ngôn ngữ (nút quả địa cầu) -->
+    <string name="language_change">Đổi ngôn ngữ</string>
+    <string name="language_vietnamese" translatable="false">Tiếng Việt</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="account_language_title">Ngôn ngữ</string>
+    <string name="account_language_current">Tiếng Việt</string>
+    <!-- Mẫu ngày ở Trang chủ, ví dụ "Thứ Sáu, 23 tháng 10" -->
+    <string name="home_date_pattern">EEEE, d \'tháng\' M</string>
+
+    <!-- Câu động viên ở Trang chủ sau khi đã xác nhận (chọn ngẫu nhiên; thêm bớt thoải mái) -->
+    <string-array name="home_encouragements">
+        <item>Nếu hôm nay tồi tệ, hãy gọi cho người thân của bạn.</item>
+        <item>Đã bao lâu bạn chưa gọi cho gia đình?</item>
+        <item>Hi vọng ngày mai sẽ tốt đẹp hơn.</item>
+        <item>Mong cuộc sống luôn mang đến cho bạn những điều tốt đẹp.</item>
+        <item>Bạn đã làm rất tốt rồi. Nghỉ ngơi một chút nhé.</item>
+        <item>Không sao nếu hôm nay bạn chưa ổn lắm. Ngày mai lại là một ngày mới.</item>
+        <item>Nhớ ăn uống đầy đủ và ngủ đủ giấc nhé.</item>
+        <item>Có người luôn nghĩ về bạn, dù bạn ở xa.</item>
+        <item>Một cuộc gọi ngắn cũng đủ làm ai đó vui cả ngày.</item>
+        <item>Bạn không cô đơn đâu. Luôn có người ở bên bạn.</item>
+        <item>Hãy tự thưởng cho mình một điều nhỏ hôm nay.</item>
+        <item>Mỗi ngày bình yên đều đáng trân trọng.</item>
+    </string-array>
 </resources>

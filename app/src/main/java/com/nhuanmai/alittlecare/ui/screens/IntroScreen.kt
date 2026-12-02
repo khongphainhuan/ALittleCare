@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.data.OnboardingPreferences
+import com.nhuanmai.alittlecare.ui.components.LanguageButton
 import com.nhuanmai.alittlecare.ui.components.PrimaryButton
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
 import com.nhuanmai.alittlecare.ui.theme.Danger
@@ -98,12 +99,19 @@ fun IntroScreen(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // "Bỏ qua" ở góc phải trên
-        TextButton(onClick = onFinished, modifier = Modifier.align(Alignment.End)) {
-            Text(
-                text = stringResource(R.string.intro_skip),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Góc phải trên: nút đổi ngôn ngữ và "Bỏ qua"
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LanguageButton()
+            TextButton(onClick = onFinished) {
+                Text(
+                    text = stringResource(R.string.intro_skip),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         HorizontalPager(

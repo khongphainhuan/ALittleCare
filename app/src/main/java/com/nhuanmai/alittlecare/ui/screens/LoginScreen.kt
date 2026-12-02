@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nhuanmai.alittlecare.R
+import com.nhuanmai.alittlecare.ui.components.LanguageButton
 import com.nhuanmai.alittlecare.ui.components.PrimaryButton
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
 
@@ -70,6 +71,9 @@ fun LoginScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Nút đổi ngôn ngữ ở góc trên bên phải
+        LanguageButton(modifier = Modifier.align(Alignment.End))
+
         // Hai Spacer có weight bằng nhau đẩy khối giữa vào chính giữa phần trống
         Spacer(modifier = Modifier.weight(1f))
 
