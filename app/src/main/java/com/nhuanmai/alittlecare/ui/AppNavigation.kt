@@ -219,6 +219,10 @@ fun AppNavigation() {
                         navController.navigate(Routes.LOGIN) {
                             popUpTo(navController.graph.id) { inclusive = true } // xoá hết các màn đã mở, chỉ còn Đăng nhập
                         }
+                        // Khi chuyển tab, app lưu lại trạng thái từng tab (saveState) để quay lại không phải tải lại.
+                        // Đăng xuất thì phải xoá các trạng thái đã lưu đó, nếu không tài khoản đăng nhập sau
+                        // sẽ thấy lại Lịch sử, Người thân, Cài đặt của tài khoản trước cho đến khi tắt app.
+                        TAB_ROUTES.forEach { route -> navController.clearBackStack(route) }
                     },
                 )
             }
@@ -249,6 +253,9 @@ fun AppNavigation() {
 
 // Chuyển tab: luôn giữ Trang chủ ở đáy chồng, không mở trùng một tab nhiều lần.
 // Bấm Back ở tab khác sẽ về Trang chủ, bấm Back ở Trang chủ thì thoát app.
+// Các màn là tab ở thanh điều hướng dưới (có lưu trạng thái khi chuyển tab)
+private val TAB_ROUTES = listOf(Routes.HOME, Routes.HISTORY, Routes.RELATIVES, Routes.ACCOUNT)
+
 private fun NavHostController.navigateToTab(route: String) {
     navigate(route) {
         popUpTo(Routes.HOME) { saveState = true }
