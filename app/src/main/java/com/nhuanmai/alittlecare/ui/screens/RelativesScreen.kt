@@ -362,7 +362,7 @@ private fun PersonRow(
                 )
             }
         }
-        // Số tin nhắn chưa đọc từ người này: số đỏ cuối dòng, quá 9 thì hiện "!"
+        // Số tin nhắn chưa đọc từ người này: số đỏ cuối dòng, quá 9 thì hiện "9+"
         if (unreadCount > 0) {
             UnreadBadge(count = unreadCount)
         }

@@ -61,8 +61,8 @@
     <string name="following_status_ok_at">Okay · %1$s</string>
     <string name="following_status_ok">Okay today</string>
     <string name="following_status_pending">Not confirmed yet today</string>
-    <string name="following_status_missed_one">No word since yesterday</string>
-    <string name="following_status_missed_many">No word for %1$d days</string>
+    <string name="following_status_missed_one">1 day not confirmed</string>
+    <string name="following_status_missed_many">%1$d days not confirmed</string>
     <string name="following_status_no_data">Never checked in</string>
 
     <!-- Missed check-in alerts -->
@@ -128,6 +128,18 @@
     <string name="account_reminder_evening_hint">Last reminder, the widget turns red</string>
     <string name="account_reminder_save">Save</string>
     <string name="account_reminder_error_order">The morning reminder must be earlier than the evening one.</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_delete_hint">Permanently erase your profile and all your data</string>
+    <string name="account_delete_title">Delete your account?</string>
+    <string name="account_delete_text">Deleting your account will erase all your information: profile, photo, check-in history, messages and connections with your loved ones.\n\nThey will no longer see you or get alerts about you. If you use the app again, you will need to invite and follow each other from scratch.</string>
+    <string name="account_delete_confirm">Yes, delete</string>
+    <string name="account_delete_next">Delete</string>
+    <string name="account_delete_sure_title">Are you sure?</string>
+    <string name="account_delete_sure_text">This can\'t be undone. Next, pick your Google account again to confirm.</string>
+    <string name="account_delete_no">No</string>
+    <string name="account_deleting">Deleting your account…</string>
+    <string name="account_delete_error">Couldn\'t delete your account. Check your connection and try again.</string>
+    <string name="account_delete_error_wrong_account">You picked a different Google account. Please pick the account you are signed in with.</string>
     <string name="account_language_title">Language</string>
     <string name="account_language_current">English</string>
 
@@ -139,13 +151,17 @@
     <string name="widget_subtitle_late">%1$d hours left to say you\'re okay</string>
     <string name="widget_title_checked_in">You\'re okay today</string>
     <string name="widget_subtitle_checked_in">At %1$s today</string>
+    <string name="widget_status_pending">Not yet today</string>
     <string name="widget_relatives_title">Loved ones</string>
     <string name="widget_relatives_empty">No loved ones yet. Invite them from the app.</string>
     <string name="widget_relatives_error">Couldn\'t load your loved ones</string>
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
-    <string name="profile_name_label">Name</string>
+    <string name="profile_name_label">Full name</string>
+    <string name="profile_given_name_label">First name</string>
+    <string name="profile_family_name_optional">Last name (optional)</string>
+    <string name="profile_name_hint">The home screen widget shows only your first name.</string>
     <string name="profile_email_label">Email</string>
     <string name="profile_edit_name_title">Change name</string>
     <string name="profile_save">Save</string>
@@ -225,6 +241,11 @@
     <string name="chat_list_from_me">You: %1$s</string>
     <string name="chat_list_error_load">Couldn\'t load your chats.</string>
     <string name="chat_input_placeholder">Send a caring message…</string>
+    <string name="chat_time_today">Today %1$s</string>
+    <string name="chat_time_yesterday">Yesterday %1$s</string>
+    <string name="chat_time_days_ago">%2$d days ago · %1$s</string>
+    <string name="chat_time_date_pattern">MMM d, HH:mm</string>
+    <string name="chat_time_date_year_pattern">MMM d yyyy, HH:mm</string>
     <string name="chat_send">Send</string>
     <string name="chat_call">Call</string>
     <string name="chat_no_phone">This person hasn\'t added a phone number</string>

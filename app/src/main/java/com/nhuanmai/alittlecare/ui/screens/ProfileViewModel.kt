@@ -21,6 +21,14 @@ private const val TAG = "ProfileViewModel"
 private const val GOOGLE_PHOTO_SMALL = "s96-c"
 private const val GOOGLE_PHOTO_LARGE = "s256-c"
 
+private val MULTI_SPACE = Regex("\\s+")
+
+// Hai ô đang sửa trong hộp thoại đổi họ tên
+data class NameDraft(
+    val familyName: String, // họ, được để trống
+    val givenName: String,  // tên, bắt buộc
+)
+
 // Trạng thái màn Hồ sơ
 data class ProfileUiState(
     val isLoading: Boolean = true,               // đang tải → skeleton
@@ -28,7 +36,7 @@ data class ProfileUiState(
     val isSavingPhoto: Boolean = false,          // đang lưu ảnh → vòng xoay trên ảnh
     val isSavingName: Boolean = false,           // đang lưu tên → khoá nút Lưu
     val isPhotoSheetOpen: Boolean = false,       // bảng chọn ảnh đang mở
-    val nameDraft: String? = null,               // khác null = hộp thoại đổi tên đang mở
+    val nameDraft: NameDraft? = null,            // khác null = hộp thoại đổi họ tên đang mở
     val phoneDraft: String? = null,              // khác null = hộp thoại số điện thoại đang mở
     val isSavingPhone: Boolean = false,          // đang lưu số → khoá nút Lưu
     @StringRes val errorMessageRes: Int? = null,
@@ -99,12 +107,26 @@ class ProfileViewModel : ViewModel() {
     // ───── Đổi tên ─────
 
     fun startEditName() {
-        uiState = uiState.copy(nameDraft = uiState.profile?.name ?: "")
+        val profile = uiState.profile
+        uiState = uiState.copy(
+            nameDraft = NameDraft(familyName = profile?.familyName ?: "", givenName = profile?.givenName ?: ""),
+            errorMessageRes = null,
+        )
     }
 
-    fun onNameDraftChange(input: String) {
-        uiState = uiState.copy(nameDraft = input.replace("\n", "").take(ProfileRepository.NAME_MAX_LENGTH))
+    fun onFamilyNameDraftChange(input: String) {
+        val draft = uiState.nameDraft ?: return
+        uiState = uiState.copy(nameDraft = draft.copy(familyName = cleanName(input)))
     }
+
+    fun onGivenNameDraftChange(input: String) {
+        val draft = uiState.nameDraft ?: return
+        uiState = uiState.copy(nameDraft = draft.copy(givenName = cleanName(input)))
+    }
+
+    // Bỏ xuống dòng, giới hạn độ dài mỗi ô
+    private fun cleanName(input: String): String =
+        input.replace("\n", "").take(ProfileRepository.NAME_MAX_LENGTH)
 
     fun cancelEditName() {
         uiState = uiState.copy(nameDraft = null)
@@ -152,14 +174,21 @@ class ProfileViewModel : ViewModel() {
     }
 
     fun saveName() {
-        val name = uiState.nameDraft?.trim() ?: return
-        if (name.isEmpty() || uiState.isSavingName) return // tên không được để trống
+        val draft = uiState.nameDraft ?: return
+        // Gộp nhiều khoảng trắng liền nhau thành một: "Mai   Thành" → "Mai Thành"
+        val given = draft.givenName.trim().replace(MULTI_SPACE, " ")
+        val family = draft.familyName.trim().replace(MULTI_SPACE, " ").takeIf { it.isNotEmpty() } // trống = không có họ
+        if (given.isEmpty() || uiState.isSavingName) return // tên không được để trống, họ thì được
 
         uiState = uiState.copy(isSavingName = true, errorMessageRes = null)
         viewModelScope.launch {
             uiState = try {
-                profileRepository.updateName(name)
-                uiState.copy(isSavingName = false, nameDraft = null, profile = uiState.profile?.copy(name = name))
+                val fullName = profileRepository.updateName(family, given)
+                uiState.copy(
+                    isSavingName = false,
+                    nameDraft = null,
+                    profile = uiState.profile?.copy(name = fullName, familyName = family, givenName = given),
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Không đổi được tên", e)
                 uiState.copy(isSavingName = false, errorMessageRes = R.string.profile_error_name)

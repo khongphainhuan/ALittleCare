@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -52,7 +51,12 @@ import com.nhuanmai.alittlecare.model.LastCheckIn
 import com.nhuanmai.alittlecare.ui.components.PersonAvatar
 import com.nhuanmai.alittlecare.ui.components.SkeletonBox
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
+import androidx.compose.ui.platform.LocalConfiguration
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -61,6 +65,14 @@ private const val PILL_ALPHA = 0.12f
 
 // Bong bóng chat rộng tối đa 280dp để câu dài tự xuống dòng
 private val BUBBLE_MAX_WIDTH = 280.dp
+
+// Hai tin cách nhau từ chừng này trở lên thì chèn dòng giờ ở giữa
+private val TIME_SEPARATOR_GAP: Duration = Duration.ofHours(1)
+
+// Trong vòng chừng này ngày thì ghi "x ngày trước", quá thì ghi ngày tháng
+private const val RELATIVE_DAYS_LIMIT = 3L
+
+private val SEPARATOR_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun ChatRoute(
@@ -162,14 +174,25 @@ fun ChatScreen(
 
                 state.messages.isEmpty() -> EmptyChat(name = displayName(relative), onSuggestionClick = onSuggestionClick)
 
-                // reverseLayout: tin mới nhất nằm sát ô nhập, danh sách tự bám đáy khi có tin mới
+                // reverseLayout: tin mới nhất nằm sát ô nhập, danh sách tự bám đáy khi có tin mới.
+                // Vì danh sách lật ngược nên duyệt từ tin mới nhất về tin cũ nhất, và dòng giờ
+                // được thêm SAU tin nhắn trong code thì mới hiện PHÍA TRÊN tin nhắn trên màn hình.
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     reverseLayout = true,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    items(items = state.messages.asReversed(), key = { it.id }) { message ->
-                        MessageBubble(message = message, isMine = message.senderUid == myUid, today = today)
+                    val messages = state.messages // xếp từ cũ đến mới
+                    for (index in messages.indices.reversed()) {
+                        val message = messages[index]
+                        item(key = message.id) {
+                            MessageBubble(message = message, isMine = message.senderUid == myUid)
+                        }
+                        if (needsTimeSeparator(previous = messages.getOrNull(index - 1), message = message)) {
+                            item(key = "time_${message.id}") {
+                                TimeSeparator(sentAt = message.sentAt ?: Instant.now(), today = today)
+                            }
+                        }
                     }
                 }
             }
@@ -268,7 +291,7 @@ private fun ChatTopBar(
 
 // Một tin nhắn: của mình nằm bên phải nền xanh, của người kia bên trái nền trắng viền xám
 @Composable
-private fun MessageBubble(message: ChatMessage, isMine: Boolean, today: LocalDate) {
+private fun MessageBubble(message: ChatMessage, isMine: Boolean) {
     val shape = if (isMine) {
         RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)
     } else {
@@ -291,15 +314,47 @@ private fun MessageBubble(message: ChatMessage, isMine: Boolean, today: LocalDat
                 )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         )
-        message.sentAt?.let { sentAt ->
-            Text(
-                text = formatChatTime(sentAt, today),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
     }
+}
+
+// Có cần dòng giờ phía trên tin này không: tin đầu tiên, sang ngày khác, hoặc cách tin trước từ 1 giờ trở lên
+// (giờ nằm ở dòng này nên từng bong bóng không cần ghi giờ nữa, giống Locket)
+private fun needsTimeSeparator(previous: ChatMessage?, message: ChatMessage): Boolean {
+    if (previous == null) return true
+    val previousAt = previous.sentAt ?: return false
+    val sentAt = message.sentAt ?: return false // tin vừa gửi, máy chủ chưa ghi giờ: coi như liền mạch
+    val zone = ZoneId.systemDefault()
+    val isOtherDay = previousAt.atZone(zone).toLocalDate() != sentAt.atZone(zone).toLocalDate()
+    return isOtherDay || Duration.between(previousAt, sentAt) >= TIME_SEPARATOR_GAP
+}
+
+// Dòng giờ ở giữa, chữ nhỏ màu xám:
+//   hôm nay → "17:53 Hôm nay", hôm qua → "17:53 Hôm qua", 2–3 ngày → "17:53 · 2 ngày trước",
+//   lâu hơn → "17:53 12 Th10" (khác năm thì thêm năm)
+@Composable
+private fun TimeSeparator(sentAt: Instant, today: LocalDate) {
+    val locale = LocalConfiguration.current.locales[0]
+    val dateTime = sentAt.atZone(ZoneId.systemDefault())
+    val time = dateTime.format(SEPARATOR_TIME_FORMATTER)
+    val daysAgo = ChronoUnit.DAYS.between(dateTime.toLocalDate(), today)
+    val text = when {
+        daysAgo <= 0L -> stringResource(R.string.chat_time_today, time)
+        daysAgo == 1L -> stringResource(R.string.chat_time_yesterday, time)
+        daysAgo <= RELATIVE_DAYS_LIMIT -> stringResource(R.string.chat_time_days_ago, time, daysAgo.toInt())
+        dateTime.year == today.year ->
+            dateTime.format(DateTimeFormatter.ofPattern(stringResource(R.string.chat_time_date_pattern), locale))
+        else ->
+            dateTime.format(DateTimeFormatter.ofPattern(stringResource(R.string.chat_time_date_year_pattern), locale))
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 6.dp),
+    )
 }
 
 // Chưa có tin nhắn: lời mời bắt đầu + vài câu hỏi thăm gợi sẵn, chạm là gửi luôn

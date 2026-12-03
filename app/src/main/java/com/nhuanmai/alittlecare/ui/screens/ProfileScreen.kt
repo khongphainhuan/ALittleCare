@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -141,7 +142,7 @@ fun ProfileRoute(
         )
     }
 
-    // Hộp thoại đổi tên
+    // Hộp thoại đổi họ tên: ô Họ (không bắt buộc) và ô Tên
     state.nameDraft?.let { draft ->
         AlertDialog(
             onDismissRequest = viewModel::cancelEditName,
@@ -149,11 +150,25 @@ fun ProfileRoute(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = draft,
-                        onValueChange = viewModel::onNameDraftChange,
+                        value = draft.familyName,
+                        onValueChange = viewModel::onFamilyNameDraftChange,
+                        label = { Text(text = stringResource(R.string.profile_family_name_optional)) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = draft.givenName,
+                        onValueChange = viewModel::onGivenNameDraftChange,
+                        label = { Text(text = stringResource(R.string.profile_given_name_label)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(R.string.profile_name_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     state.errorMessageRes?.let { messageRes ->
                         Text(
@@ -167,7 +182,7 @@ fun ProfileRoute(
             confirmButton = {
                 TextButton(
                     onClick = viewModel::saveName,
-                    enabled = draft.isNotBlank() && !state.isSavingName, // tên không được để trống
+                    enabled = draft.givenName.isNotBlank() && !state.isSavingName, // tên bắt buộc, họ thì không
                 ) {
                     Text(text = stringResource(R.string.profile_save))
                 }
@@ -252,6 +267,7 @@ fun ProfileScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
 
+                // Một ô dài hiện họ tên đầy đủ; chạm vào mới mở hộp thoại có 2 ô Họ và Tên
                 FieldCard(label = stringResource(R.string.profile_name_label), value = name, onClick = onEditNameClick) {
                     IconButton(onClick = onEditNameClick) {
                         Icon(
@@ -351,10 +367,11 @@ private fun FieldCard(
     value: String,
     isPlaceholder: Boolean = false, // true = chưa có giá trị, chữ màu nhạt
     onClick: (() -> Unit)? = null,  // có thì chạm vào cả ô để sửa (không chỉ nút bút); null = chỉ xem (email)
+    modifier: Modifier = Modifier,  // để hai ô Họ, Tên chia đôi chiều ngang (weight)
     trailing: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(16.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
@@ -375,6 +392,8 @@ private fun FieldCard(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isPlaceholder) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis, // ô chia đôi hẹp: họ dài thì hiện "..."
                 modifier = Modifier.weight(1f),
             )
             trailing()
@@ -452,7 +471,7 @@ private fun ProfileScreenPreview() {
         ProfileScreen(
             state = ProfileUiState(
                 isLoading = false,
-                profile = Profile(name = "Nhuan Mai", email = "minh@example.com", photo = null),
+                profile = Profile(name = "Mai Nhuận", email = "minh@example.com", photo = null, familyName = "Mai", givenName = "Nhuận"),
             ),
             onBackClick = {},
             onCameraClick = {},

@@ -10,7 +10,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.alert.MissedCheckInWorker
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.nhuanmai.alittlecare.data.AccountRepository
 import com.nhuanmai.alittlecare.data.AuthRepository
+import com.nhuanmai.alittlecare.data.WrongGoogleAccountException
 import com.nhuanmai.alittlecare.data.ProfileRepository
 import com.nhuanmai.alittlecare.model.Profile
 import com.nhuanmai.alittlecare.reminder.ReminderScheduler
@@ -23,10 +26,18 @@ import java.time.LocalTime
 
 private const val TAG = "AccountViewModel"
 
+// Các bước hỏi lại trước khi xoá tài khoản
+enum class DeleteStep {
+    NONE,    // không hiện hộp thoại nào
+    WARNING, // hộp thoại 1: cảnh báo sẽ mất những gì
+    CONFIRM, // hộp thoại 2: "Bạn chắc chắn chứ?"
+}
+
 class AccountViewModel : ViewModel() {
 
     private val authRepository = AuthRepository()
     private val profileRepository = ProfileRepository()
+    private val accountRepository = AccountRepository()
 
     // Hồ sơ hiện ở thẻ trên cùng. Lúc đầu lấy tạm từ tài khoản Google (không cần chờ mạng),
     // tải xong thì thay bằng tên đã đổi và ảnh đại diện trong app.
@@ -93,11 +104,67 @@ class AccountViewModel : ViewModel() {
         if (isSigningOut) return
         isSigningOut = true
         viewModelScope.launch {
-            ReminderScheduler.cancelAll(context) // đăng xuất thì không nhắc nữa
-            MissedCheckInWorker.cancel(context)  // và không kiểm tra người thân nữa
-            authRepository.signOut(context)
-            CheckInWidget().updateAll(context)   // widget chuyển sang "Đăng nhập để bắt đầu"
-            isSignedOut = true
+            finishSignOut(context)
+        }
+    }
+
+    // Dọn dẹp trên máy rồi báo ra ngoài để quay về màn Đăng nhập (dùng chung cho Đăng xuất và Xoá tài khoản)
+    private suspend fun finishSignOut(context: Context) {
+        ReminderScheduler.cancelAll(context) // không nhắc nữa
+        MissedCheckInWorker.cancel(context)  // và không kiểm tra người thân nữa
+        authRepository.signOut(context)
+        CheckInWidget().updateAll(context)   // widget chuyển sang "Đăng nhập để bắt đầu"
+        isSignedOut = true
+    }
+
+    // ───── Xoá tài khoản ─────
+
+    var deleteStep by mutableStateOf(DeleteStep.NONE) // đang ở hộp thoại hỏi lại nào
+        private set
+    var isDeleting by mutableStateOf(false)         // đang xoá → hộp thoại chờ, không bấm gì được
+        private set
+    @get:StringRes
+    var deleteErrorRes by mutableStateOf<Int?>(null)
+        private set
+
+    // Bấm nút đỏ "Xoá tài khoản" → hộp thoại cảnh báo
+    fun openDeleteDialog() {
+        deleteErrorRes = null
+        deleteStep = DeleteStep.WARNING
+    }
+
+    // Bấm "Xoá" ở hộp thoại cảnh báo → hỏi lại lần nữa cho chắc
+    fun askDeleteConfirmation() {
+        deleteStep = DeleteStep.CONFIRM
+    }
+
+    // Bấm "Huỷ"/"Không" hoặc chạm ra ngoài ở bất kỳ hộp thoại nào → thôi, không xoá
+    fun closeDeleteDialog() {
+        deleteStep = DeleteStep.NONE
+    }
+
+    // Bước 1: chọn lại tài khoản Google (Firebase yêu cầu); huỷ ở đây thì chưa có gì bị xoá.
+    // Bước 2: xoá dữ liệu và tài khoản. Bước 3: dọn dẹp như đăng xuất.
+    fun deleteAccount(context: Context) {
+        if (isDeleting) return
+        deleteStep = DeleteStep.NONE
+        deleteErrorRes = null
+        viewModelScope.launch {
+            try {
+                authRepository.reauthenticate(context)
+                isDeleting = true
+                accountRepository.deleteAccount()
+                finishSignOut(context)
+            } catch (e: GetCredentialCancellationException) {
+                // Người dùng tự đóng hộp chọn tài khoản: coi như đổi ý, không báo lỗi
+            } catch (e: WrongGoogleAccountException) {
+                deleteErrorRes = R.string.account_delete_error_wrong_account
+            } catch (e: Exception) {
+                Log.e(TAG, "Không xoá được tài khoản", e)
+                deleteErrorRes = R.string.account_delete_error
+            } finally {
+                isDeleting = false
+            }
         }
     }
 }

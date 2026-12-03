@@ -81,6 +81,9 @@ object Routes {
 // Huy hiệu hiện số tối đa đến 9
 private const val MAX_BADGE_NUMBER = 9
 
+// Huy hiệu khi có lời mời theo dõi đang chờ
+private const val REQUEST_BADGE = "!"
+
 // 4 tab của thanh điều hướng dưới, theo thiết kế Figma
 private enum class BottomTab(
     val route: String,
@@ -245,6 +248,7 @@ fun AppNavigation() {
             BottomBar(
                 currentRoute = currentRoute,
                 requestCount = badgeViewModel.requestCount,
+                unreadCount = badgeViewModel.unreadCount,
                 onTabClick = { tab -> navController.navigateToTab(tab.route) },
             )
         }
@@ -268,6 +272,7 @@ private fun NavHostController.navigateToTab(route: String) {
 private fun BottomBar(
     currentRoute: String?,
     requestCount: Int,
+    unreadCount: Int,
     onTabClick: (BottomTab) -> Unit,
 ) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -276,12 +281,19 @@ private fun BottomBar(
                 selected = tab.route == currentRoute,
                 onClick = { onTabClick(tab) },
                 icon = {
-                    // Tab Người thân có lời mời đang chờ thì hiện số nhỏ màu đỏ
-                    val badgeCount = if (tab == BottomTab.RELATIVES) requestCount else 0
+                    // Huy hiệu đỏ trên tab Người thân:
+                    //   có lời mời đang chờ → "!" (ưu tiên, vì cần mình bấm đồng ý)
+                    //   không có lời mời, có tin chưa đọc → số tin (quá 9 thì "9+")
+                    val badge: String? = when {
+                        tab != BottomTab.RELATIVES -> null
+                        requestCount > 0 -> REQUEST_BADGE
+                        unreadCount > 0 -> badgeText(unreadCount)
+                        else -> null
+                    }
                     BadgedBox(
                         badge = {
-                            if (badgeCount > 0) {
-                                Badge { Text(text = badgeText(badgeCount)) }
+                            if (badge != null) {
+                                Badge { Text(text = badge) }
                             }
                         },
                     ) {
@@ -301,7 +313,7 @@ private fun BottomBar(
     }
 }
 
-// Từ 1 đến 9 thì hiện số, nhiều hơn thì hiện "!" cho gọn
-// Chữ trên huy hiệu đỏ: 1–9 hiện số, quá 9 hiện "!" (dùng chung cho lời mời và tin nhắn)
+// Số tin chưa đọc trên huy hiệu đỏ: 1–9 hiện số, quá 9 hiện "9+" cho gọn
+// (dùng chung cho tab Người thân, biểu tượng chat, cuối dòng mỗi người thân và danh sách trò chuyện)
 internal fun badgeText(count: Int): String =
-    if (count > MAX_BADGE_NUMBER) "!" else count.toString()
+    if (count > MAX_BADGE_NUMBER) "$MAX_BADGE_NUMBER+" else count.toString()

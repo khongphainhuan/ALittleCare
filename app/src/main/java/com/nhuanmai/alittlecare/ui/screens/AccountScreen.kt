@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
@@ -52,6 +56,7 @@ import com.nhuanmai.alittlecare.ui.components.LanguageButton
 import com.nhuanmai.alittlecare.ui.components.PersonAvatar
 import com.nhuanmai.alittlecare.ui.components.SecondaryButton
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
+import com.nhuanmai.alittlecare.ui.theme.Danger
 import com.nhuanmai.alittlecare.ui.theme.Success
 import com.nhuanmai.alittlecare.widget.WidgetPinner
 import java.time.LocalTime
@@ -100,7 +105,45 @@ fun AccountRoute(
         onReminderTimeChange = { type, time -> viewModel.setReminderTime(context, type, time) },
         onProfileClick = onProfileClick,
         onSignOutClick = { viewModel.signOut(context) },
+        onDeleteAccountClick = viewModel::openDeleteDialog,
+        deleteErrorRes = viewModel.deleteErrorRes,
     )
+
+    // Hỏi lại 2 lần trước khi xoá: cảnh báo mất dữ liệu → "Bạn chắc chắn chứ?"
+    when (viewModel.deleteStep) {
+        DeleteStep.WARNING -> DeleteDialog(
+            title = stringResource(R.string.account_delete_title),
+            text = stringResource(R.string.account_delete_text),
+            confirmText = stringResource(R.string.account_delete_next),
+            dismissText = stringResource(R.string.profile_cancel),
+            onConfirm = viewModel::askDeleteConfirmation,
+            onDismiss = viewModel::closeDeleteDialog,
+        )
+        DeleteStep.CONFIRM -> DeleteDialog(
+            title = stringResource(R.string.account_delete_sure_title),
+            text = stringResource(R.string.account_delete_sure_text),
+            confirmText = stringResource(R.string.account_delete_confirm),
+            dismissText = stringResource(R.string.account_delete_no),
+            onConfirm = { viewModel.deleteAccount(context) },
+            onDismiss = viewModel::closeDeleteDialog,
+        )
+        DeleteStep.NONE -> Unit
+    }
+
+    // Đang xoá: hộp thoại chờ, không đóng được, để người dùng không thoát giữa chừng
+    if (viewModel.isDeleting) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Text(text = stringResource(R.string.account_deleting))
+                }
+            },
+        )
+    }
 }
 
 // Tab Cài đặt: thông tin tài khoản, đổi giờ nhắc sáng/tối, Đăng xuất.
@@ -116,6 +159,8 @@ fun AccountScreen(
     onReminderTimeChange: (ReminderType, LocalTime) -> Unit,
     onProfileClick: () -> Unit,
     onSignOutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit,
+    @StringRes deleteErrorRes: Int?,
     modifier: Modifier = Modifier,
 ) {
     val name = profile.name.ifBlank { stringResource(R.string.home_default_name) }
@@ -195,7 +240,35 @@ fun AccountScreen(
             LanguageButton()
         }
 
-        // Cột cuộn được nên không dùng weight; chừa một khoảng rồi đặt nút Đăng xuất
+        // Thẻ cuối cùng: Xoá tài khoản. Cùng kiểu với các thẻ trên nhưng viền và chữ đỏ (không tô nền)
+        CardRow(onClick = onDeleteAccountClick, borderColor = Danger) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.account_delete),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Danger,
+                )
+                Text(
+                    text = stringResource(R.string.account_delete_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = Danger,
+            )
+        }
+        deleteErrorRes?.let { errorRes ->
+            Text(
+                text = stringResource(errorRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = Danger,
+            )
+        }
+
+        // Cột cuộn được nên không dùng weight; chừa một khoảng rồi đặt nút Đăng xuất (to nhất, luôn ở cuối)
         Spacer(modifier = Modifier.height(8.dp))
 
         SecondaryButton(
@@ -216,6 +289,33 @@ fun AccountScreen(
             onDismiss = { editingType = null },
         )
     }
+}
+
+// Hộp thoại hỏi lại khi xoá tài khoản: nút xác nhận chữ đỏ, đậm để thấy rõ đây là việc nguy hiểm
+@Composable
+private fun DeleteDialog(
+    title: String,
+    text: String,
+    confirmText: String,
+    dismissText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = title) },
+        text = { Text(text = text) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(text = confirmText, color = Danger, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = dismissText)
+            }
+        },
+    )
 }
 
 // Thẻ widget màn hình chính
@@ -373,7 +473,11 @@ private fun reminderHintRes(type: ReminderType): Int = when (type) {
 // Khung thẻ trắng viền xám dùng chung trong màn này; onClick = null thì thẻ chỉ để xem.
 // content thuộc RowScope để các phần bên trong dùng được Modifier.weight
 @Composable
-private fun CardRow(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+private fun CardRow(
+    onClick: (() -> Unit)? = null,
+    borderColor: Color = MaterialTheme.colorScheme.outline, // thẻ Xoá tài khoản truyền màu đỏ
+    content: @Composable RowScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
@@ -381,7 +485,7 @@ private fun CardRow(onClick: (() -> Unit)? = null, content: @Composable RowScope
             .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(MaterialTheme.colorScheme.surface)
-            .border(width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = shape)
+            .border(width = 1.dp, color = borderColor, shape = shape)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -404,6 +508,8 @@ private fun AccountScreenPreview() {
             onReminderTimeChange = { _, _ -> },
             onProfileClick = {},
             onSignOutClick = {},
+            onDeleteAccountClick = {},
+            deleteErrorRes = null,
         )
     }
 }

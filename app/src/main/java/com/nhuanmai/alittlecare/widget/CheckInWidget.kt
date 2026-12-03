@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,9 @@ private val TALL = DpSize(200.dp, 150.dp)   // kéo cao từ 2 hàng: thêm danh
 
 // Chiều cao phần thanh ngang khi nằm trên cùng của cỡ TALL
 private val HEADER_HEIGHT = 64.dp
+
+// Ảnh đại diện người thân trong danh sách
+private val AVATAR_SIZE = 30.dp
 
 // Các trạng thái widget có thể hiện
 private sealed interface WidgetState {
@@ -226,14 +230,15 @@ private fun TallWidget(data: WidgetData) {
             text = context.getString(R.string.widget_relatives_title),
             style = TextStyle(color = ColorProvider(TextSecondary), fontSize = 12.sp, fontWeight = FontWeight.Medium),
         )
-        Spacer(modifier = GlanceModifier.height(4.dp))
+        Spacer(modifier = GlanceModifier.height(6.dp))
 
         val relatives = data.relatives
         when {
             relatives == null -> HintText(context.getString(R.string.widget_relatives_error))
             relatives.isEmpty() -> HintText(context.getString(R.string.widget_relatives_empty))
             // Danh sách dài thì cuộn được ngay trên màn hình chính
-            else -> LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
+            // defaultWeight = chiếm đúng phần còn lại bên dưới, không tràn lên trên đè tiêu đề
+            else -> LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                 items(relatives) { relative ->
                     RelativeRow(relative = relative, today = data.today)
                 }
@@ -303,31 +308,45 @@ private fun StatusRow(state: WidgetState) {
     }
 }
 
-// Một người thân: chấm màu, tên (kèm "Mẹ", "Ba"... nếu có) bên trái, tình trạng bên phải
+// Một người thân: ảnh đại diện có vòng màu trạng thái, tên (kèm "Mẹ", "Ba"... nếu có) bên trái, tình trạng bên phải
 @Composable
 private fun RelativeRow(relative: Connection, today: LocalDate) {
     val context = LocalContext.current
     val status = relative.checkInStatus(today)
-    val name = relative.name.ifBlank { context.getString(R.string.relative_default_name) }
+    // Widget nhỏ nên chỉ hiện tên gọi ("Nhuận"), người chưa tách họ/tên thì hiện tên đầy đủ như cũ
+    val name = (relative.givenName ?: relative.name).ifBlank { context.getString(R.string.relative_default_name) }
     val label = relative.label
 
+    val color = relativeColor(status)
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = 4.dp)
             .clickable(actionStartActivity<MainActivity>()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Dot(color = relativeColor(status))
-        Spacer(modifier = GlanceModifier.width(8.dp))
+        // Ảnh đại diện tròn, vòng ngoài là màu trạng thái (thay cho chấm màu)
+        Image(
+            provider = ImageProvider(
+                WidgetAvatar.render(
+                    photo = relative.photo,
+                    name = name,
+                    ringColor = color.toArgb(),
+                    fillColor = lightOf(color).toArgb(),
+                ),
+            ),
+            contentDescription = null,
+            modifier = GlanceModifier.size(AVATAR_SIZE),
+        )
+        Spacer(modifier = GlanceModifier.width(10.dp))
         Text(
             text = if (label != null) "$name · $label" else name,
             style = TextStyle(color = ColorProvider(TextPrimary), fontSize = 14.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
             modifier = GlanceModifier.defaultWeight(),
         )
+        Spacer(modifier = GlanceModifier.width(6.dp))
         // Viên thuốc màu: chữ đậm trên nền cùng màu pha nhạt
-        val color = relativeColor(status)
         Box(
             modifier = GlanceModifier
                 .cornerRadius(10.dp)
@@ -417,7 +436,7 @@ private fun relativeStatusText(context: Context, relative: Connection, status: C
                 context.getString(R.string.following_status_ok)
             }
         }
-        CheckInStatus.PENDING -> context.getString(R.string.following_status_pending)
+        CheckInStatus.PENDING -> context.getString(R.string.widget_status_pending) // bản ngắn cho vừa widget
         CheckInStatus.MISSED -> {
             val days = relative.missedDays(today)
             if (days <= 1) {

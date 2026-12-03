@@ -60,8 +60,8 @@
     <string name="following_status_ok_at">Vẫn ổn · %1$s</string>
     <string name="following_status_ok">Vẫn ổn hôm nay</string>
     <string name="following_status_pending">Hôm nay chưa xác nhận</string>
-    <string name="following_status_missed_one">Hôm qua chưa có tin</string>
-    <string name="following_status_missed_many">%1$d ngày chưa có tin</string>
+    <string name="following_status_missed_one">1 ngày chưa xác nhận</string>
+    <string name="following_status_missed_many">%1$d ngày chưa xác nhận</string>
     <string name="following_status_no_data">Chưa xác nhận lần nào</string>
 
     <!-- Cảnh báo người thân khi bỏ lỡ -->
@@ -137,15 +137,19 @@
     <string name="widget_subtitle_late">Còn %1$d giờ để xác nhận bạn vẫn ổn</string>
     <string name="widget_title_checked_in">Hôm nay bạn vẫn ổn</string>
     <string name="widget_subtitle_checked_in">Lúc %1$s hôm nay</string>
+    <string name="widget_status_pending">Chưa xác nhận</string>
     <string name="widget_relatives_title">Người thân</string>
     <string name="widget_relatives_empty">Chưa có người thân theo dõi nhau. Mời người thân ngay trong app nhé.</string>
     <string name="widget_relatives_error">Chưa tải được danh sách người thân</string>
 
     <!-- Màn Hồ sơ -->
     <string name="profile_title">Hồ sơ</string>
-    <string name="profile_name_label">Tên</string>
+    <string name="profile_name_label">Họ và tên</string>
+    <string name="profile_given_name_label">Tên</string>
+    <string name="profile_family_name_optional">Họ (không bắt buộc)</string>
+    <string name="profile_name_hint">Widget ngoài màn hình chính chỉ hiện Tên của bạn.</string>
     <string name="profile_email_label">Email</string>
-    <string name="profile_edit_name_title">Đổi tên</string>
+    <string name="profile_edit_name_title">Đổi họ tên</string>
     <string name="profile_save">Lưu</string>
     <string name="profile_cancel">Huỷ</string>
     <string name="profile_change_photo">Đổi ảnh đại diện</string>
@@ -225,6 +229,11 @@
     <string name="chat_list_from_me">Bạn: %1$s</string>
     <string name="chat_list_error_load">Không tải được danh sách trò chuyện.</string>
     <string name="chat_input_placeholder">Nhắn tin hỏi thăm…</string>
+    <string name="chat_time_today">%1$s Hôm nay</string>
+    <string name="chat_time_yesterday">%1$s Hôm qua</string>
+    <string name="chat_time_days_ago">%1$s · %2$d ngày trước</string>
+    <string name="chat_time_date_pattern">HH:mm d \'Th\'M</string>
+    <string name="chat_time_date_year_pattern">HH:mm d \'Th\'M, yyyy</string>
     <string name="chat_send">Gửi</string>
     <string name="chat_call">Gọi điện</string>
     <string name="chat_no_phone">Người này chưa thêm số điện thoại</string>
@@ -253,6 +262,18 @@
     <string name="language_change">Đổi ngôn ngữ</string>
     <string name="language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="language_english" translatable="false">English</string>
+    <string name="account_delete">Xoá tài khoản</string>
+    <string name="account_delete_hint">Xoá vĩnh viễn hồ sơ và mọi dữ liệu của bạn</string>
+    <string name="account_delete_title">Xoá tài khoản?</string>
+    <string name="account_delete_text">Xoá tài khoản sẽ mất tất cả thông tin của bạn: hồ sơ, ảnh đại diện, lịch sử xác nhận, tin nhắn và kết nối với người thân.\n\nNgười thân sẽ không còn thấy bạn và không nhận được cảnh báo về bạn nữa. Nếu dùng lại app, bạn phải mời và theo dõi lại từ đầu.</string>
+    <string name="account_delete_confirm">Chắc chắn, xoá</string>
+    <string name="account_delete_next">Xoá</string>
+    <string name="account_delete_sure_title">Bạn chắc chắn chứ?</string>
+    <string name="account_delete_sure_text">Không thể khôi phục sau khi xoá. Bước tiếp theo, hãy chọn lại tài khoản Google của bạn để xác nhận.</string>
+    <string name="account_delete_no">Không</string>
+    <string name="account_deleting">Đang xoá tài khoản…</string>
+    <string name="account_delete_error">Chưa xoá được tài khoản. Kiểm tra mạng rồi thử lại nhé.</string>
+    <string name="account_delete_error_wrong_account">Bạn đã chọn tài khoản Google khác. Hãy chọn đúng tài khoản đang đăng nhập.</string>
     <string name="account_language_title">Ngôn ngữ</string>
     <string name="account_language_current">Tiếng Việt</string>
     <!-- Mẫu ngày ở Trang chủ, ví dụ "Thứ Sáu, 23 tháng 10" -->
