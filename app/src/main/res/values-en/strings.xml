@@ -288,4 +288,8 @@
         <item>Treat yourself to something small today.</item>
         <item>Every peaceful day is worth cherishing.</item>
     </string-array>
+    <string name="update_title">A new version is available</string>
+    <string name="update_text">A Little Care has a new version with improvements. Tap Update to download it and install over the old one. Your data and loved ones stay the same.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
 </resources>

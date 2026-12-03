@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nhuanmai.alittlecare.R
+import com.nhuanmai.alittlecare.data.AppUpdate
+import com.nhuanmai.alittlecare.data.UpdateChecker
 import com.nhuanmai.alittlecare.alert.MissedCheckInWorker
 import com.nhuanmai.alittlecare.announcement.AnnouncementNotifier
 import com.nhuanmai.alittlecare.model.CheckInSummary
@@ -178,6 +181,42 @@ fun HomeRoute(
                 .align(Alignment.TopCenter)
                 .safeDrawingPadding()
                 .padding(start = 24.dp, end = 24.dp, top = WIDGET_TIP_TOP_PADDING),
+        )
+    }
+
+    // Có bản mới hơn (theo tài liệu config/app trên Firestore) thì hỏi người dùng có muốn tải không
+    var availableUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    LaunchedEffect(Unit) {
+        availableUpdate = UpdateChecker.check(context)
+    }
+    availableUpdate?.let { update ->
+        AlertDialog(
+            onDismissRequest = {
+                UpdateChecker.remindLater(context)
+                availableUpdate = null
+            },
+            title = { Text(text = stringResource(R.string.update_title)) },
+            text = { Text(text = stringResource(R.string.update_text)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        UpdateChecker.openDownload(context, update)
+                        availableUpdate = null
+                    },
+                ) {
+                    Text(text = stringResource(R.string.update_now), fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        UpdateChecker.remindLater(context)
+                        availableUpdate = null
+                    },
+                ) {
+                    Text(text = stringResource(R.string.update_later))
+                }
+            },
         )
     }
 }

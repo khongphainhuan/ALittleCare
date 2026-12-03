@@ -294,4 +294,8 @@
         <item>Hãy tự thưởng cho mình một điều nhỏ hôm nay.</item>
         <item>Mỗi ngày bình yên đều đáng trân trọng.</item>
     </string-array>
+    <string name="update_title">Đã có bản cập nhật mới</string>
+    <string name="update_text">A Little Care vừa có phiên bản mới với nhiều cải thiện. Bấm Cập nhật để tải về rồi cài đè lên bản cũ, dữ liệu và người thân của bạn vẫn giữ nguyên.</string>
+    <string name="update_now">Cập nhật</string>
+    <string name="update_later">Để sau</string>
 </resources>
