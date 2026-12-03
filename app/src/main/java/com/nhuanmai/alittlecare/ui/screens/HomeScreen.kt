@@ -191,10 +191,8 @@ fun HomeRoute(
     }
     availableUpdate?.let { update ->
         AlertDialog(
-            onDismissRequest = {
-                UpdateChecker.remindLater(context)
-                availableUpdate = null
-            },
+            // "Để sau" hoặc chạm ra ngoài: đóng lại, lần mở app sau sẽ hỏi tiếp
+            onDismissRequest = { availableUpdate = null },
             title = { Text(text = stringResource(R.string.update_title)) },
             text = { Text(text = stringResource(R.string.update_text)) },
             confirmButton = {
@@ -208,12 +206,7 @@ fun HomeRoute(
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        UpdateChecker.remindLater(context)
-                        availableUpdate = null
-                    },
-                ) {
+                TextButton(onClick = { availableUpdate = null }) {
                     Text(text = stringResource(R.string.update_later))
                 }
             },
