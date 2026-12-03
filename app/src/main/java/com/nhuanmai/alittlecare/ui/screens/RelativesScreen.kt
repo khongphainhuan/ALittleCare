@@ -285,7 +285,7 @@ private fun RequestRow(
     onDeclineClick: () -> Unit,
 ) {
     CardRow(borderColor = MaterialTheme.colorScheme.primary) {
-        PersonAvatar(name = displayName(connection))
+        PersonAvatar(name = displayName(connection), photo = connection.photo)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column {
                 NameText(connection = connection)

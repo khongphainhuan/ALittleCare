@@ -12,4 +12,5 @@ data class InviteCode(
 data class InviteOwner(
     val uid: String,
     val name: String, // có thể rỗng nếu tài khoản Google không đặt tên
+    val photo: String? = null, // ảnh đại diện (Base64) chủ mã lưu kèm mã mời; null = chưa có ảnh
 )

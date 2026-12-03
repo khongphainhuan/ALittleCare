@@ -34,6 +34,8 @@ private const val MAX_CREATE_ATTEMPTS = 3
 // Tên trường trong Firestore, đặt một chỗ để không gõ sai
 private const val FIELD_OWNER_UID = "ownerUid"
 private const val FIELD_OWNER_NAME = "ownerName"
+private const val FIELD_OWNER_PHOTO = "ownerPhoto"
+private const val FIELD_PHOTO = "photo"
 private const val FIELD_EXPIRES_AT = "expiresAt"
 private const val FIELD_INVITE_CODE = "inviteCode"
 private const val FIELD_INVITE_EXPIRES_AT = "inviteExpiresAt"
@@ -76,9 +78,14 @@ class RelativeRepository {
 
         // Bước 1: còn mã cũ chưa hết hạn thì dùng lại, để mã đã gửi cho người thân vẫn đúng
         val mySnapshot = myDoc.get().await()
+        // Tên và ảnh hiện tại của mình, lưu kèm mã mời để người nhập mã thấy ngay mình là ai
+        // (lúc đó hai người chưa theo dõi nhau nên họ chưa được đọc hồ sơ của mình)
+        val myName = ProfileRepository.nameOf(mySnapshot) ?: (user.displayName ?: "")
+        val myPhoto = ProfileRepository.photoOf(mySnapshot)
         val savedCode = mySnapshot.getString(FIELD_INVITE_CODE)
         val savedExpiresAt = mySnapshot.getTimestamp(FIELD_INVITE_EXPIRES_AT)?.toDate()?.toInstant()
         if (savedCode != null && savedExpiresAt != null && savedExpiresAt.isAfter(Instant.now())) {
+            refreshInviteOwner(savedCode, myName, myPhoto)
             return InviteCode(code = savedCode, expiresAt = savedExpiresAt)
         }
 
@@ -95,7 +102,8 @@ class RelativeRepository {
                         codeDoc,
                         mapOf(
                             FIELD_OWNER_UID to user.uid,
-                            FIELD_OWNER_NAME to (user.displayName ?: ""),
+                            FIELD_OWNER_NAME to myName,
+                            FIELD_OWNER_PHOTO to myPhoto,
                             FIELD_EXPIRES_AT to expiresAtTimestamp,
                         ),
                     )
@@ -115,13 +123,29 @@ class RelativeRepository {
         throw IllegalStateException("Không tạo được mã mời sau $MAX_CREATE_ATTEMPTS lần thử")
     }
 
+    // Dùng lại mã cũ: cập nhật tên và ảnh mới nhất lên mã (đổi ảnh sau khi tạo mã thì người nhập mã vẫn thấy ảnh mới).
+    // Lỗi (mất mạng, Rules cũ chưa cho sửa) thì bỏ qua: mã vẫn dùng được, chỉ là tên/ảnh có thể cũ.
+    private suspend fun refreshInviteOwner(code: String, name: String, photo: String?) {
+        try {
+            firestore.collection("inviteCodes").document(code)
+                .set(mapOf(FIELD_OWNER_NAME to name, FIELD_OWNER_PHOTO to photo), SetOptions.merge())
+                .await()
+        } catch (e: Exception) {
+            Log.w(TAG, "Không cập nhật được tên/ảnh trên mã mời", e)
+        }
+    }
+
     // Tra mã mời. Trả về null nếu mã không tồn tại hoặc đã hết hạn.
     suspend fun findInviteOwner(code: String): InviteOwner? {
         val snapshot = firestore.collection("inviteCodes").document(code).get().await()
         val ownerUid = snapshot.getString(FIELD_OWNER_UID) ?: return null // không có mã này
         val expiresAt = snapshot.getTimestamp(FIELD_EXPIRES_AT)?.toDate()?.toInstant() ?: return null
         if (!expiresAt.isAfter(Instant.now())) return null // mã đã hết hạn
-        return InviteOwner(uid = ownerUid, name = snapshot.getString(FIELD_OWNER_NAME) ?: "")
+        return InviteOwner(
+            uid = ownerUid,
+            name = snapshot.getString(FIELD_OWNER_NAME) ?: "",
+            photo = snapshot.getString(FIELD_OWNER_PHOTO),
+        )
     }
 
     // Mã này có phải của chính mình không (không cho tự theo dõi mình)
@@ -137,7 +161,10 @@ class RelativeRepository {
         val myCopy = connectionsOf(me.uid).document(owner.uid)
         if (myCopy.get().await().exists()) return false
         // Tên mình đã đổi trong app (màn Hồ sơ) thì dùng tên đó, chưa đổi thì dùng tên Google
-        val myName = ProfileRepository.nameOf(userDoc(me.uid).get().await()) ?: (me.displayName ?: "")
+        val myProfile = userDoc(me.uid).get().await()
+        val myName = ProfileRepository.nameOf(myProfile) ?: (me.displayName ?: "")
+        // Ảnh lưu kèm lời mời để hai bên thấy nhau ngay khi đang chờ (chưa được đọc hồ sơ của nhau)
+        val myPhoto = ProfileRepository.photoOf(myProfile)
 
         val theirCopy = connectionsOf(owner.uid).document(me.uid)
         firestore.batch()
@@ -145,6 +172,7 @@ class RelativeRepository {
                 myCopy,
                 mapOf(
                     FIELD_NAME to owner.name,
+                    FIELD_PHOTO to owner.photo,
                     FIELD_STATUS to ConnectionStatus.SENT.firestoreValue,
                     FIELD_CREATED_AT to FieldValue.serverTimestamp(),
                 ),
@@ -153,6 +181,7 @@ class RelativeRepository {
                 theirCopy,
                 mapOf(
                     FIELD_NAME to myName,
+                    FIELD_PHOTO to myPhoto,
                     FIELD_LABEL to label, // null nếu để trống
                     FIELD_STATUS to ConnectionStatus.RECEIVED.firestoreValue,
                     FIELD_INVITE_CODE to code,
@@ -208,12 +237,12 @@ class RelativeRepository {
                             phone = ProfileRepository.phoneOf(profile),
                         )
                     } else {
-                        // Chưa đồng ý thì chưa được đọc hồ sơ của nhau, dùng tên lưu lúc gửi lời mời
+                        // Chưa đồng ý thì chưa được đọc hồ sơ của nhau, dùng tên và ảnh lưu lúc gửi lời mời
                         Connection(
                             uid = document.id,
                             name = storedName,
                             label = label,
-                            photo = null,
+                            photo = document.getString(FIELD_PHOTO),
                             status = status,
                             lastCheckIn = null,
                         )

@@ -252,7 +252,7 @@ fun ProfileScreen(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
 
-                FieldCard(label = stringResource(R.string.profile_name_label), value = name) {
+                FieldCard(label = stringResource(R.string.profile_name_label), value = name, onClick = onEditNameClick) {
                     IconButton(onClick = onEditNameClick) {
                         Icon(
                             painter = painterResource(R.drawable.ic_edit),
@@ -266,6 +266,7 @@ fun ProfileScreen(
                     label = stringResource(R.string.profile_phone_label),
                     value = profile.phone ?: stringResource(R.string.profile_phone_empty),
                     isPlaceholder = profile.phone == null,
+                    onClick = onEditPhoneClick,
                 ) {
                     IconButton(onClick = onEditPhoneClick) {
                         Icon(
@@ -349,6 +350,7 @@ private fun FieldCard(
     label: String,
     value: String,
     isPlaceholder: Boolean = false, // true = chưa có giá trị, chữ màu nhạt
+    onClick: (() -> Unit)? = null,  // có thì chạm vào cả ô để sửa (không chỉ nút bút); null = chỉ xem (email)
     trailing: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(16.dp)
@@ -363,6 +365,7 @@ private fun FieldCard(
                 .fillMaxWidth()
                 .height(56.dp)
                 .clip(shape)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(width = 1.dp, color = MaterialTheme.colorScheme.outline, shape = shape)
                 .padding(start = 16.dp, end = 4.dp),

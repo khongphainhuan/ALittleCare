@@ -233,7 +233,7 @@ private fun OwnerCard(owner: InviteOwner) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PersonAvatar(name = name)
+        PersonAvatar(name = name, photo = owner.photo)
         Column {
             Text(
                 text = name,
