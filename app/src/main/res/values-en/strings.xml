@@ -262,7 +262,6 @@
     <string name="account_widget_title">Home screen widget</string>
     <string name="account_widget_text">Tap “I\'m okay” right from your home screen and see if your loved ones are okay, without opening the app.</string>
     <string name="account_widget_add">Add to home screen</string>
-    <string name="account_widget_added">✓ Widget is on your home screen</string>
     <string name="widget_manual_hint">Long-press an empty spot on your home screen → Widgets → Little Care, then drag it out.</string>
     <string name="widget_tip_title">A little tip</string>
     <string name="widget_tip_text">Add the widget to your home screen to tap “I\'m okay” in one touch and see if your loved ones are okay.</string>

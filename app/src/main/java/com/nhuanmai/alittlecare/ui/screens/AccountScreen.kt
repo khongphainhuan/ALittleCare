@@ -29,7 +29,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,14 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nhuanmai.alittlecare.R
 import com.nhuanmai.alittlecare.model.Profile
@@ -57,7 +53,6 @@ import com.nhuanmai.alittlecare.ui.components.PersonAvatar
 import com.nhuanmai.alittlecare.ui.components.SecondaryButton
 import com.nhuanmai.alittlecare.ui.theme.ALittleCareTheme
 import com.nhuanmai.alittlecare.ui.theme.Danger
-import com.nhuanmai.alittlecare.ui.theme.Success
 import com.nhuanmai.alittlecare.widget.WidgetPinner
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -84,20 +79,9 @@ fun AccountRoute(
         if (viewModel.isSignedOut) onSignedOut()
     }
 
-    // Đã có widget chưa: kiểm tra lại mỗi khi quay về app (sau hộp thoại ghim widget của hệ thống)
-    var isWidgetAdded by remember { mutableStateOf(WidgetPinner.isAdded(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) isWidgetAdded = WidgetPinner.isAdded(context)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     AccountScreen(
         profile = viewModel.profile,
-        isWidgetAdded = isWidgetAdded,
         canPinWidget = remember { WidgetPinner.canPin(context) },
         onAddWidgetClick = { WidgetPinner.requestPin(context) },
         reminderTimes = viewModel.reminderTimes,
@@ -151,7 +135,6 @@ fun AccountRoute(
 @Composable
 fun AccountScreen(
     profile: Profile,
-    isWidgetAdded: Boolean,
     canPinWidget: Boolean,
     onAddWidgetClick: () -> Unit,
     reminderTimes: Map<ReminderType, LocalTime>,
@@ -221,7 +204,7 @@ fun AccountScreen(
         }
 
         // Thẻ widget: chưa có thì nút thêm một chạm; đã có thì báo "đã có"
-        WidgetCard(isAdded = isWidgetAdded, canPin = canPinWidget, onAddClick = onAddWidgetClick)
+        WidgetCard(canPin = canPinWidget, onAddClick = onAddWidgetClick)
 
         // Thẻ ngôn ngữ: chạm nút quả địa cầu để chọn Tiếng Việt / English
         CardRow {
@@ -320,7 +303,9 @@ private fun DeleteDialog(
 
 // Thẻ widget màn hình chính
 @Composable
-private fun WidgetCard(isAdded: Boolean, canPin: Boolean, onAddClick: () -> Unit) {
+// Không ghi "Đã có widget": Android không có cách chắc chắn để biết widget còn nằm trên màn hình chính
+// (launcher Samsung giữ lại mã của widget đã xoá), nên luôn mời thêm, thêm trùng cũng không sao.
+private fun WidgetCard(canPin: Boolean, onAddClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
@@ -338,16 +323,12 @@ private fun WidgetCard(isAdded: Boolean, canPin: Boolean, onAddClick: () -> Unit
         )
         Text(
             text = stringResource(
-                when {
-                    isAdded -> R.string.account_widget_added
-                    canPin -> R.string.account_widget_text
-                    else -> R.string.widget_manual_hint
-                },
+                if (canPin) R.string.account_widget_text else R.string.widget_manual_hint,
             ),
             style = MaterialTheme.typography.bodySmall,
-            color = if (isAdded) Success else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (!isAdded && canPin) {
+        if (canPin) {
             TextButton(onClick = onAddClick, modifier = Modifier.align(Alignment.End)) {
                 Text(text = stringResource(R.string.account_widget_add), fontWeight = FontWeight.SemiBold)
             }
@@ -500,7 +481,6 @@ private fun AccountScreenPreview() {
     ALittleCareTheme {
         AccountScreen(
             profile = Profile(name = "Minh", email = "minh@example.com", photo = null),
-            isWidgetAdded = false,
             canPinWidget = true,
             onAddWidgetClick = {},
             reminderTimes = ReminderType.entries.associateWith { it.defaultTime },

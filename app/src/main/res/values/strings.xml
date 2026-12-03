@@ -250,7 +250,6 @@
     <string name="account_widget_title">Widget màn hình chính</string>
     <string name="account_widget_text">Bấm “Tôi vẫn ổn” ngay ngoài màn hình chính và xem người thân đã ổn chưa, không cần mở app.</string>
     <string name="account_widget_add">Thêm vào màn hình chính</string>
-    <string name="account_widget_added">✓ Đã có widget trên màn hình chính</string>
     <string name="widget_manual_hint">Giữ tay lên chỗ trống trên màn hình chính → Widget → Little Care, rồi kéo ra màn hình.</string>
     <string name="widget_tip_title">Mẹo nhỏ cho bạn</string>
     <string name="widget_tip_text">Bạn có thể thêm widget ra màn hình chính để bấm “Tôi vẫn ổn” chỉ với một chạm, và xem người thân đã ổn chưa.</string>

@@ -11,9 +11,16 @@ object WidgetPinner {
 
     private fun provider(context: Context) = ComponentName(context, CheckInWidgetReceiver::class.java)
 
-    // Đã có ít nhất một widget Little Care trên màn hình chính chưa
-    fun isAdded(context: Context): Boolean =
-        AppWidgetManager.getInstance(context).getAppWidgetIds(provider(context)).isNotEmpty()
+    // Đã có ít nhất một widget Little Care thật sự nằm trên màn hình chính chưa.
+    // getAppWidgetIds còn trả cả "mã ma": widget đã bị xoá nhưng launcher (hay gặp trên Samsung)
+    // chưa báo cho Android trả mã lại. Widget thật luôn được launcher ghi kích thước vào options,
+    // còn mã ma thì không, nên chỉ đếm những mã có chiều rộng > 0.
+    fun isAdded(context: Context): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        return manager.getAppWidgetIds(provider(context)).any { id ->
+            manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) > 0
+        }
+    }
 
     // Một số launcher (hiếm) không cho app tự ghim widget; khi đó hiện hướng dẫn thêm thủ công
     fun canPin(context: Context): Boolean =
