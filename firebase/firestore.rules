@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Người đang đăng nhập đã theo dõi nhau với ownerUid chưa
+    function isConnected(ownerUid) {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(ownerUid)/connections/$(request.auth.uid)).data.status == 'accepted';
+    }
+
+    // Mã mời đúng chủ và còn hạn
+    function isValidInvite(ownerUid, code) {
+      let invite = get(/databases/$(database)/documents/inviteCodes/$(code)).data;
+      return invite.ownerUid == ownerUid && request.time < invite.expiresAt;
+    }
+
+    // Hai thành viên của một cuộc trò chuyện đã theo dõi nhau chưa
+    // (kết nối luôn có 2 bản giống nhau nên chỉ cần xem bản của người thứ nhất)
+    function membersConnected(members) {
+      return get(/databases/$(database)/documents/users/$(members[0])/connections/$(members[1])).data.status == 'accepted';
+    }
+
+    // Cấu hình chung (bản mới nhất, link tải APK): app chỉ được đọc, chỉ sửa trong Firebase Console
+    match /config/{document} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      // Chủ mã được cập nhật tên và ảnh trên mã của mình, không được đổi chủ hay hạn dùng
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.expiresAt == resource.data.expiresAt;
+      // Chủ mã được xoá mã của mình (khi xoá tài khoản)
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isUser(uid) || isConnected(uid);
+      allow write: if isUser(uid);
+
+      match /checkIns/{day} {
+        allow read: if isUser(uid) || isConnected(uid);
+        allow write: if isUser(uid);
+      }
+
+      match /connections/{otherUid} {
+        allow read: if isUser(uid) || isUser(otherUid);
+        allow create: if isUser(uid) && uid != otherUid
+          && request.resource.data.status == 'sent';
+        allow create: if isUser(otherUid) && uid != otherUid
+          && request.resource.data.status == 'received'
+          && isValidInvite(uid, request.resource.data.inviteCode);
+        allow update: if request.resource.data.status == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && ((isUser(uid) && resource.data.status == 'received')
+            || (isUser(otherUid) && resource.data.status == 'sent'));
+        allow delete: if isUser(uid) || isUser(otherUid);
+      }
+    }
+
+    // Trò chuyện: chats/{uidA_uidB} → { members: [uidA, uidB], lastText, lastSenderUid, lastAt, readAt }
+    match /chats/{chatId} {
+      // Chỉ 2 thành viên đọc được (kể cả truy vấn "các cuộc trò chuyện của tôi")
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // Tạo mới: đúng 2 người, có mình, mã = 2 uid nối bằng "_", và đã theo dõi nhau
+      allow create: if signedIn()
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && chatId == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && membersConnected(request.resource.data.members);
+
+      // Cập nhật (tin cuối, đã đọc): chỉ thành viên, không được đổi danh sách thành viên
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members;
+
+      // Xoá cuộc trò chuyện (khi một người xoá tài khoản): chỉ thành viên
+      allow delete: if signedIn() && request.auth.uid in resource.data.members;
+
+      match /messages/{messageId} {
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+
+        // getAfter: xem cuộc trò chuyện SAU khi ghi, vì tin đầu tiên được ghi cùng lúc với cuộc trò chuyện (batch)
+        allow create: if signedIn()
+          && request.auth.uid in getAfter(/databases/$(database)/documents/chats/$(chatId)).data.members
+          && membersConnected(getAfter(/databases/$(database)/documents/chats/$(chatId)).data.members)
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+
+        // Xoá tin nhắn (khi một người xoá tài khoản): chỉ thành viên của cuộc trò chuyện
+        allow delete: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      }
+    }
+  }
+}
