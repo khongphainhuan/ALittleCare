@@ -12,16 +12,16 @@
 **Mỗi ngày một chạm để người thân biết bạn vẫn ổn.**
 
 [Tải APK](https://github.com/khongphainhuan/ALittleCare/releases/latest/download/ALittleCare.apk) ·
-[Tính năng](#-tính-năng) ·
-[Ảnh màn hình](#-ảnh-màn-hình) ·
-[Cài đặt](#-cài-đặt-và-chạy) ·
+[Tính năng](#tính-năng) ·
+[Ảnh màn hình](#ảnh-màn-hình) ·
+[Cài đặt](#cài-đặt-và-chạy) ·
 [Thiết kế Figma](https://www.figma.com/design/YArWASW2XxWE7YcMjarF3P)
 
 </div>
 
 ---
 
-## 📖 Giới thiệu
+## Giới thiệu
 
 **A Little Care** là ứng dụng Android dành cho người sống một mình: sinh viên xa nhà, người đi làm thuê trọ, người lớn tuổi có con cái ở xa. Mỗi ngày người dùng chỉ cần bấm **"Tôi vẫn ổn"** trong app hoặc ngay trên widget. Quên thì app nhắc; im lặng quá lâu thì người thân được báo để gọi hỏi thăm.
 
@@ -29,7 +29,7 @@ Người thân kết nối bằng **mã mời 6 ký tự** và phải **đồng 
 
 > Đồ án môn **Lập trình thiết bị di động**, Trường Đại học Giao thông vận tải TP.HCM. Sinh viên thực hiện: **Mai Triệu Nhuần** (làm một mình).
 
-## 📲 Tải và dùng thử
+## Tải và dùng thử
 
 <table>
 <tr>
@@ -47,7 +47,7 @@ Khi có bản mới, app tự hiện hộp thoại **Cập nhật**; cài đè l
 </tr>
 </table>
 
-## ✨ Tính năng
+## Tính năng
 
 | Nhóm | Chức năng |
 |---|---|
@@ -61,7 +61,7 @@ Khi có bản mới, app tự hiện hộp thoại **Cập nhật**; cài đè l
 | **Hồ sơ và cài đặt** | Ảnh đại diện, họ tên, số điện thoại, giờ nhắc, tiếng Việt / tiếng Anh, xoá tài khoản cùng toàn bộ dữ liệu |
 | **Cập nhật** | Tự báo khi có bản mới trên GitHub Releases |
 
-## 📸 Ảnh màn hình
+## Ảnh màn hình
 
 | Giới thiệu | Trang chủ | Lịch sử | Người thân |
 |:---:|:---:|:---:|:---:|
@@ -73,7 +73,7 @@ Khi có bản mới, app tự hiện hộp thoại **Cập nhật**; cài đè l
 
 <img src="docs/screenshots/widget.jpg" width="640" />
 
-## 🧰 Công nghệ
+## Công nghệ
 
 | Thành phần | Công nghệ | Mục đích |
 |---|---|---|
@@ -86,7 +86,7 @@ Khi có bản mới, app tự hiện hộp thoại **Cập nhật**; cài đè l
 | Widget | Jetpack Glance | Widget viết theo kiểu Compose |
 | Theo dõi | Crashlytics, Analytics, Cloud Messaging | Báo lỗi, thống kê, gửi thông báo chung |
 
-## 🏗️ Kiến trúc
+## Kiến trúc
 
 ```
 UI (Compose Screen) ──► ViewModel (trạng thái màn hình) ──► Repository ──► Firebase
@@ -110,7 +110,7 @@ ALittleCare/
 └── docs/              # ảnh dùng trong README
 ```
 
-## 🚀 Cài đặt và chạy
+## Cài đặt và chạy
 
 1. Clone repository:
    ```bash
@@ -127,7 +127,7 @@ ALittleCare/
 4. Thêm **SHA-1** của máy (debug) và của keystore release vào Project settings để đăng nhập Google hoạt động.
 5. (Tuỳ chọn) Tạo tài liệu `config/app` với `latestVersionCode` (number) và `apkUrl` để bật tự báo cập nhật.
 
-## 👤 Thực hiện
+## Thực hiện
 
 | Sinh viên | GitHub | Công việc |
 |---|---|---|
@@ -135,7 +135,7 @@ ALittleCare/
 
 Giảng viên hướng dẫn: **Trương Quang Tuấn**.
 
-## 📄 Ghi chú
+## Ghi chú
 
 - Dự án phục vụ mục đích học tập, không kinh doanh.
 - App giúp người thân biết sớm để liên lạc, **không thay thế dịch vụ cấp cứu**; trường hợp khẩn cấp hãy gọi 115.
